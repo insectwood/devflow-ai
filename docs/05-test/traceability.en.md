@@ -1,0 +1,41 @@
+# Traceability Matrix (DevFlow AI)
+
+- Document ID: traceability
+- Version: v1.0
+- Status: Approved (2026-12-23, approved on the Korean version)
+- Parent documents: 01-requirements v1.0, 02-basic-design v1.1
+
+## 1. Functional requirements
+| REQ | Status | DES | Implementation | TC |
+|---|---|---|---|---|
+| REQ-001 | Implemented (S1) | DES-SCR-001, DES-API-001~004, DES-DB-001, DES-FLW-006 | `auth` package, `AuthController`, `MeController`, `JwtCookieFilter`, `LoginPage`, `HomePage` | TC-001~007, TC-012 |
+| REQ-002 | Not implemented | | | |
+| REQ-003 | Not implemented | | | |
+| REQ-004 | Not implemented | | | |
+| REQ-005 | Not implemented | | | |
+| REQ-006 | Not implemented | | | |
+| REQ-007 | Not implemented | | | |
+| REQ-008 | Not implemented | | | |
+| REQ-009 | Not implemented | | | |
+| REQ-010 | Not implemented | | | |
+| REQ-011 | Not implemented | | | |
+| REQ-012 | Not implemented | | | |
+| REQ-013 | Not implemented | | | |
+| REQ-014 | Not implemented | | | |
+
+## 2. Non-functional requirements
+| NFR | Status | DES | Implementation | TC | Remaining |
+|---|---|---|---|---|---|
+| NFR-001 | Partial (S1) | DES-FLW-006, DES-DB-001 | BCrypt, keys in environment variables, input values not logged, CSRF, gitleaks in CI | TC-001, TC-008, TC-009, TC-011 | Log masking filter and its unit test (S4), grep of the build output |
+| NFR-002 | Not implemented | | | | |
+| NFR-003 | Not implemented | | | | |
+| NFR-004 | Not implemented | | | | |
+| NFR-005 | Partial (S0, S1) | | Docker Compose, `DB_PASSWORD` and `JWT_SECRET` required | TC-010 | Fake LLM mode, startup without an API key, demo data, check in a clean environment |
+| NFR-006 | Not implemented | | | | |
+| NFR-007 | Not implemented | | | | |
+| NFR-008 | Partial (S1) | DES-SCR-001 | `messages_ja`, `messages_en` | TC-013 | Date and number formatting |
+
+## 3. Approval history
+| Version | Date | Content | Approver |
+|---|---|---|---|
+| v1.0 | 2026-12-23 | Traceability up to S1 (approved on the Korean version) | owner (insectwood) |

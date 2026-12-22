@@ -1,8 +1,8 @@
 # 基本設計書（DevFlow AI）
 
 - 文書 ID：02-basic-design
-- 版数：v1.0
-- 状態：承認済み（ゲート 2、2026-12-22、韓国語版で承認）
+- 版数：v1.1
+- 状態：承認済み（ゲート 2、2026-12-22、韓国語版で承認。v1.1 の変更は 2026-12-23 に承認）
 - 根拠文書：01-requirements v1.0（承認済み）
 - 関連 ADR：ADR-0001（主題）、ADR-0002（LLM 連携）、ADR-0003（ワークフローエンジン）、ADR-0004（技術スタック）
 
@@ -22,6 +22,7 @@ MVP の明示的な制限：
         │ HTTP(S)/JSON、HttpOnly Cookie（ローカル開発は HTTP、配備時は HTTPS）
 [Spring Boot モノリス（SPA の静的ビルドも同じアプリが配信）]
   ├ web         (REST コントローラ、認証・CSRF フィルタ、エラー変換)
+  ├ auth        (ユーザー、登録・ログイン、トークン)
   ├ project     (プロジェクト、メンバー、承認ルート)
   ├ requirement (要件 CRUD)
   ├ workflow    (成果物の状態遷移、承認記録、職務分掌)
@@ -281,6 +282,8 @@ JSON スキーマは `backend/src/main/resources/schemas/` に置き、S4 で確
 | 未認証 | 401 | UNAUTHENTICATED | |
 | メンバーだがロールが不足 | 403 | FORBIDDEN | |
 | リソースなし、またはプロジェクトの非メンバー | 404 | NOT_FOUND | 存在の有無を隠す |
+| 許可されていないメソッド | 405 | METHOD_NOT_ALLOWED | |
+| サポートしていない形式（Content-Type） | 415 | UNSUPPORTED_MEDIA_TYPE | |
 | ゲート違反 | 409 | GATE_NOT_PASSED | `reason`、`remaining_steps[]`（REQ-009） |
 | ロック違反 | 409 | DELIVERABLE_LOCKED / ROUTE_LOCKED | |
 | 提出条件を満たしていない | 409 | SUBMIT_PRECONDITION_FAILED | 不足している条件の一覧 |
@@ -295,6 +298,7 @@ JSON スキーマは `backend/src/main/resources/schemas/` に置き、S4 で確
 | 日単位の呼び出し上限を超過 | 429 | LIMIT_EXCEEDED | 上限値 |
 | API キー未設定 | 503 | LLM_NOT_CONFIGURED | |
 | AI が再試行後も失敗 | 502 | AGENT_FAILED | 実行ログ ID |
+| 予期しないエラー | 500 | INTERNAL_ERROR | 内部情報は含めない |
 
 メッセージは `message_key` で返し、画面側で変換する。スタックトレース、API キー、パスワード、Cookie と Authorization の値は、レスポンスにもログにも含めない。
 
@@ -405,3 +409,4 @@ v0.3 で反映し、第 2 回レビューで 26 件が解決、10 件が一部�
 | v0.3 | 2026-12-22 | レビュー指摘 36 件を反映：工程ごとのルートと変更履歴、複数ロール、アカウント作成 API、トレーサビリティを「未対応の表示」方式に変更、実行ログを追記専用の 3 テーブルに分割、成果物のライフサイクル・スナップショット・ロック表、職務分掌のルールとテストケース、呼び出し上限と失敗の分類、認証の詳細、API を 1 ID 1 エンドポイントに再採番、ADR-0004 を追加 | — |
 | v0.4 | 2026-12-22 | 第 2 回レビュー 28 件に対応（§13.2）、日程に合わせた範囲の縮小（DQ-012）、DQ-008〜012 を確定 | — |
 | v1.0 | 2026-12-22 | ゲート 2 承認。ADR-0002〜ADR-0004 も合わせて承認 | 本人（insectwood） |
+| v1.1 | 2026-12-23 | S1 詳細設計を反映：2.1 に `auth` パッケージを追加し、8章に 405・415・500 のエラーコードを追加（韓国語版で承認） | 本人（insectwood） |
