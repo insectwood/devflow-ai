@@ -25,4 +25,10 @@
 | MVP | 認証、プロジェクト、要件登録、AI 要件分析、AI 設計書生成、承認ゲート | 進行中 |
 | 2 次 | AWS 配備（ECS / RDS / S3 / CloudFront、Terraform）、QA エージェント、ダッシュボード | 予定 |
 
-<!-- 概要、アーキテクチャ、実行手順、デモ GIF は作業が溜まってから記載 -->
+<!-- 概要、アーキテクチャ、デモ GIF は作業が溜まってから記載 -->
+
+## ローカル実行
+Docker が必要です。
+1. `.env.example` を `.env` にコピーし、`DB_PASSWORD` を設定します。
+2. `docker compose up --build` を実行します。
+3. http://localhost:8080 を開きます。
