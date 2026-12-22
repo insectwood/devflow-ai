@@ -29,6 +29,16 @@
 
 ## ローカル実行
 Docker が必要です。
-1. `.env.example` を `.env` にコピーし、`DB_PASSWORD` を設定します。
+1. `.env.example` を `.env` にコピーし、`DB_PASSWORD` と `JWT_SECRET`（32バイト以上）を設定します。
 2. `docker compose up --build` を実行します。
 3. http://localhost:8080 を開きます。
+
+`JWT_SECRET` の値は次のコマンドで生成できます。
+```powershell
+# Windows (PowerShell)
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+```bash
+# macOS / Linux
+openssl rand -base64 48
+```

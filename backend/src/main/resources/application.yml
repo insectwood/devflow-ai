@@ -10,3 +10,12 @@ spring:
     hibernate:
       # The schema changes only through Flyway migrations (design 5)
       ddl-auto: validate
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+
+app:
+  auth:
+    jwt-secret: ${JWT_SECRET:}
+    token-ttl: 2h
+    password-min-length: 12
+    cookie-secure: true

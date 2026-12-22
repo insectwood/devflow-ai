@@ -29,6 +29,16 @@ All deliverable documents are provided in English (`*.en.md`) and Japanese (`*.j
 
 ## Run locally
 Requires Docker.
-1. Copy `.env.example` to `.env` and set `DB_PASSWORD`.
+1. Copy `.env.example` to `.env`, then set `DB_PASSWORD` and `JWT_SECRET` (at least 32 bytes).
 2. `docker compose up --build`
 3. Open http://localhost:8080
+
+To generate a value for `JWT_SECRET`:
+```powershell
+# Windows (PowerShell)
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+```bash
+# macOS / Linux
+openssl rand -base64 48
+```

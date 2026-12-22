@@ -1,0 +1,40 @@
+export interface ErrorBody {
+  code: string
+  message_key: string
+  details?: { field: string; message_key: string }[]
+}
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly body: ErrorBody
+
+  constructor(status: number, body: ErrorBody) {
+    super(body.code)
+    this.status = status
+    this.body = body
+  }
+}
+
+function csrfToken(): string | undefined {
+  const entry = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))
+  return entry && decodeURIComponent(entry.slice('XSRF-TOKEN='.length))
+}
+
+/** Same-origin JSON request. State-changing requests carry the CSRF header (DES-FLW-006). */
+export async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {}
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+  const token = csrfToken()
+  if (method !== 'GET' && token) {
+    headers['X-XSRF-TOKEN'] = token
+  }
+  const response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+  if (!response.ok) {
+    // A proxy or network layer may answer without the common error body.
+    const error = await response.json().catch(() => ({ code: 'INTERNAL_ERROR', message_key: 'error.internal' }))
+    throw new ApiError(response.status, error as ErrorBody)
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T
+}

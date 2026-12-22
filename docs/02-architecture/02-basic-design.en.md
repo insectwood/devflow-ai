@@ -1,8 +1,8 @@
 # Basic Design Document (DevFlow AI)
 
 - Document ID: 02-basic-design
-- Version: v1.0
-- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version)
+- Version: v1.1
+- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23)
 - Parent document: 01-requirements v1.0 (approved)
 - Related ADRs: ADR-0001 (theme), ADR-0002 (LLM access), ADR-0003 (workflow engine), ADR-0004 (tech stack)
 
@@ -22,6 +22,7 @@ Explicit limits of the MVP:
         │ HTTP(S)/JSON, HttpOnly cookie (HTTP for local development, HTTPS when deployed)
 [Spring Boot monolith, also serves the static SPA build]
   ├ web         (REST controllers, authentication and CSRF filters, error mapping)
+  ├ auth        (users, sign-up and login, tokens)
   ├ project     (projects, members, approval routes)
   ├ requirement (requirement CRUD)
   ├ workflow    (deliverable state transitions, approval records, segregation of duties)
@@ -281,6 +282,8 @@ JSON schemas live in `backend/src/main/resources/schemas/` and are finalized in 
 | Not authenticated | 401 | UNAUTHENTICATED | |
 | Member without the required role | 403 | FORBIDDEN | |
 | Resource not found, or not a project member | 404 | NOT_FOUND | Existence is hidden |
+| Method not allowed | 405 | METHOD_NOT_ALLOWED | |
+| Unsupported content type | 415 | UNSUPPORTED_MEDIA_TYPE | |
 | Gate violation | 409 | GATE_NOT_PASSED | `reason`, `remaining_steps[]` (REQ-009) |
 | Lock violation | 409 | DELIVERABLE_LOCKED / ROUTE_LOCKED | |
 | Submission conditions not met | 409 | SUBMIT_PRECONDITION_FAILED | List of missing conditions |
@@ -295,6 +298,7 @@ JSON schemas live in `backend/src/main/resources/schemas/` and are finalized in 
 | Daily call cap exceeded | 429 | LIMIT_EXCEEDED | Limit value |
 | API key not configured | 503 | LLM_NOT_CONFIGURED | |
 | AI failure after retries | 502 | AGENT_FAILED | Run log ID |
+| Unexpected error | 500 | INTERNAL_ERROR | No internal information |
 
 Messages are returned as `message_key` and converted by the UI. Stack traces, API keys, passwords, and cookie or Authorization values never appear in responses or logs.
 
@@ -405,3 +409,4 @@ Among the scope reduction proposals, dropping the `en` message file was not adop
 | v0.3 | 2026-12-22 | Addressed 36 review findings: routes per phase and their change history, multiple roles, sign-up API, traceability changed to showing unmapped requirements, run log split into 3 append-only tables, deliverable lifecycle, snapshot and lock table, segregation-of-duties rule and test cases, call caps and failure classes, authentication details, APIs renumbered to one ID per endpoint, ADR-0004 added | — |
 | v0.4 | 2026-12-22 | Responded to 28 round 2 findings (§13.2), reduced scope to fit the schedule (DQ-012), decided DQ-008 to 012 | — |
 | v1.0 | 2026-12-22 | Gate 2 approved, together with ADR-0002 to ADR-0004 | owner (insectwood) |
+| v1.1 | 2026-12-23 | Reflected the S1 detail design: added the `auth` package to 2.1 and the 405, 415 and 500 error codes to section 8 (approved on the Korean version) | owner (insectwood) |

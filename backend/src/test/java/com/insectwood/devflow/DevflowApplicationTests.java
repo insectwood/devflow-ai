@@ -19,11 +19,18 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 /** NFR-005: the application starts against a real PostgreSQL. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class DevflowApplicationTests {
+
+    @DynamicPropertySource
+    static void jwtSecret(DynamicPropertyRegistry registry) {
+        registry.add("app.auth.jwt-secret", () -> "k".repeat(48));
+    }
 
     private final HttpClient client = HttpClient.newHttpClient();
 
@@ -56,7 +63,6 @@ class DevflowApplicationTests {
         "GET, /actuator/health",
         "GET, /unknown",
         "POST, /",
-        "POST, /api/auth/login",
         "PUT, /index.html",
         "DELETE, /assets/test.js"
     })
