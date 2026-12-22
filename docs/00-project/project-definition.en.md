@@ -59,6 +59,5 @@ Always keep the project in a "could be submitted if I stopped now" state. If the
 | RISK-008 | Employer information leaking in | All sample data is fictional |
 
 ## 9. Open decisions
-- Spring AI vs LangChain4j (compare at design time and decide by ADR)
-- Which LLM and model, and the monthly cost cap
+- Exact Sonnet model version (fixed when implementation starts)
 - The detailed structure of the README (decide once work has accumulated)

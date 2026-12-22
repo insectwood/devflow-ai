@@ -13,7 +13,7 @@
 ## 2. Test strategy
 | Category | Strategy | Tools |
 |---|---|---|
-| Unit test | | JUnit 5, Mockito |
+| Unit test | | JUnit 6, Mockito |
 | Integration test | | Spring Boot Test, Testcontainers |
 | E2E | | Playwright |
 | AI output evaluation | Re-check repeatedly with a fixed sample set | |

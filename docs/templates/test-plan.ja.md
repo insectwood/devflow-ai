@@ -13,7 +13,7 @@
 ## 2. テスト方針
 | 区分 | 方針 | ツール |
 |---|---|---|
-| 単体テスト | | JUnit 5, Mockito |
+| 単体テスト | | JUnit 6, Mockito |
 | 結合テスト | | Spring Boot Test, Testcontainers |
 | E2E | | Playwright |
 | AI出力評価 | 固定サンプルセットで繰り返し確認 | |

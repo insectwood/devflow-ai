@@ -47,9 +47,9 @@ One role per session. Role prompts live in `prompts/` and are version-controlled
 | Reviewer | `prompts/reviewer.md` | Review comments (**a different session from the author**) |
 
 ## 5. Tech stack
-- Decided: Java 21, Spring Boot 3, Spring Security (JWT), Spring Data JPA, Flyway, PostgreSQL, Docker / Docker Compose, GitHub Actions, JUnit 5, Mockito, Testcontainers.
+- Decided: Java 21, Spring Boot 4.2, Spring Security (JWT), Spring Data JPA, Flyway, PostgreSQL, Docker / Docker Compose, GitHub Actions, JUnit 6, Mockito, Testcontainers.
 - Decided: React + TypeScript (Vite). Keep the UI minimal.
-- Undecided (compare at design time and record as an ADR): Spring AI vs LangChain4j. Either way, hide LLM calls behind the `LLM adapter`.
+- Decided (ADR-0002): own `LlmClient` interface + official Anthropic Java SDK. Hide LLM calls behind the `LLM adapter`.
 - Phase 2 (outside the MVP): AWS deployment (ECS Fargate, RDS, S3, CloudFront), Terraform, QA agent, dashboard.
 
 ## 6. Directory structure
