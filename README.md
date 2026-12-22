@@ -26,3 +26,9 @@ All deliverable documents are provided in English (`*.en.md`) and Japanese (`*.j
 | Phase 2 | AWS deployment (ECS / RDS / S3 / CloudFront, Terraform), QA agent, dashboard | Planned |
 
 <!-- Overview, architecture, run instructions and demo GIF will be written once work has accumulated -->
+
+## Run locally
+Requires Docker.
+1. Copy `.env.example` to `.env` and set `DB_PASSWORD`.
+2. `docker compose up --build`
+3. Open http://localhost:8080

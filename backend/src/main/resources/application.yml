@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: devflow
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/devflow}
+    username: ${DB_USER:devflow}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # The schema changes only through Flyway migrations (design 5)
+      ddl-auto: validate
