@@ -1,8 +1,8 @@
 # Basic Design Document (DevFlow AI)
 
 - Document ID: 02-basic-design
-- Version: v1.1
-- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23)
+- Version: v1.2
+- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2 change approved 2026-12-24)
 - Parent document: 01-requirements v1.0 (approved)
 - Related ADRs: ADR-0001 (theme), ADR-0002 (LLM access), ADR-0003 (workflow engine), ADR-0004 (tech stack)
 
@@ -22,6 +22,7 @@ Explicit limits of the MVP:
         │ HTTP(S)/JSON, HttpOnly cookie (HTTP for local development, HTTPS when deployed)
 [Spring Boot monolith, also serves the static SPA build]
   ├ web         (REST controllers, authentication and CSRF filters, error mapping)
+  ├ common      (input rules shared by several modules)
   ├ auth        (users, sign-up and login, tokens)
   ├ project     (projects, members, approval routes)
   ├ requirement (requirement CRUD)
@@ -47,6 +48,7 @@ Docker Compose has two services: `app` (Spring Boot including the SPA) and `db`.
 
 ### 2.3 Package rules
 - Dependency direction: web -> domain services -> repository. Only `agent` depends on `llm`.
+- `common` holds only the input rules shared by several domain packages. It does not refer to any other domain package.
 - Domain modules refer to each other only through service interfaces.
 - **Project row lock**: every operation that changes project data first locks the `projects` row with `SELECT … FOR UPDATE` inside a short transaction and then checks the state. Changes to the same project are processed one at a time. Neither a lock nor a DB connection is held during an LLM call.
 - Every query for project data filters by `project_id` (data separation, preparation for phase 3).
@@ -410,3 +412,4 @@ Among the scope reduction proposals, dropping the `en` message file was not adop
 | v0.4 | 2026-12-22 | Responded to 28 round 2 findings (§13.2), reduced scope to fit the schedule (DQ-012), decided DQ-008 to 012 | — |
 | v1.0 | 2026-12-22 | Gate 2 approved, together with ADR-0002 to ADR-0004 | owner (insectwood) |
 | v1.1 | 2026-12-23 | Reflected the S1 detail design: added the `auth` package to 2.1 and the 405, 415 and 500 error codes to section 8 (approved on the Korean version) | owner (insectwood) |
+| v1.2 | 2026-12-24 | Reflected the S2 detail design: added the `common` package to 2.1 and 2.3 (it refers to no other domain package) (approved on the Korean version) | owner (insectwood) |

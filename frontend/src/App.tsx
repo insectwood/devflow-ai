@@ -1,13 +1,15 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
+import ProjectListPage from './pages/ProjectListPage'
+import ProjectPage from './pages/ProjectPage'
 
 // Screen URLs that can be opened directly must also be listed in SpaController and SecurityConfig.
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<ProjectListPage />} />
+        <Route path="/projects/:id" element={<ProjectPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

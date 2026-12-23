@@ -1,0 +1,68 @@
+package com.insectwood.devflow.project;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import com.insectwood.devflow.project.ProjectException.Reason;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The only place that decides who may access a project (basic design 4.1, REQ-002).
+ * Non-members get NOT_FOUND so that the project stays hidden; members without the role get FORBIDDEN.
+ */
+@Service
+public class ProjectAccess {
+
+    private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
+
+    private final ProjectRepository projects;
+    private final ProjectMemberRepository members;
+
+    ProjectAccess(ProjectRepository projects, ProjectMemberRepository members) {
+        this.projects = projects;
+        this.members = members;
+    }
+
+    /** Default rule for every project URL: reading needs membership, anything else needs PM. */
+    public void checkRequest(String projectId, UUID userId, String httpMethod) {
+        UUID id;
+        try {
+            id = UUID.fromString(projectId);
+        } catch (IllegalArgumentException e) {
+            throw new ProjectException(Reason.NOT_FOUND);
+        }
+        if (READ_METHODS.contains(httpMethod)) {
+            requireMember(id, userId);
+        } else {
+            requirePm(id, userId);
+        }
+    }
+
+    public Set<ProjectRole> requireMember(UUID projectId, UUID userId) {
+        List<ProjectRole> roles = members.findRoles(projectId, userId);
+        if (roles.isEmpty()) {
+            throw new ProjectException(Reason.NOT_FOUND);
+        }
+        return EnumSet.copyOf(roles);
+    }
+
+    public void requirePm(UUID projectId, UUID userId) {
+        if (!requireMember(projectId, userId).contains(ProjectRole.PM)) {
+            throw new ProjectException(Reason.FORBIDDEN);
+        }
+    }
+
+    /**
+     * Locks the project row and checks the PM role again, because it may have been removed while
+     * waiting for the lock. Every change to a project starts here.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockForChange(UUID projectId, UUID userId) {
+        projects.lockById(projectId).orElseThrow(() -> new ProjectException(Reason.NOT_FOUND));
+        requirePm(projectId, userId);
+    }
+}

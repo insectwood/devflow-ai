@@ -1,19 +1,25 @@
 package com.insectwood.devflow.web;
 
 import java.util.List;
+import java.util.Locale;
 
 import com.insectwood.devflow.auth.InvalidSignupException;
 import com.insectwood.devflow.auth.LoginFailedException;
 import com.insectwood.devflow.auth.LoginIdTakenException;
+import com.insectwood.devflow.common.InvalidFieldsException;
+import com.insectwood.devflow.project.ProjectException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Maps every error to the common body. Request values are never logged or echoed. */
@@ -35,6 +41,24 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler
+    ResponseEntity<ErrorResponse> invalidFields(InvalidFieldsException e) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponse("VALIDATION_ERROR", "error.validation", e.getViolations()));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> project(ProjectException e) {
+        String code = e.getReason().name();
+        HttpStatus status = switch (e.getReason()) {
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case ROLE_ALREADY_ASSIGNED, LAST_PM, DELIVERABLE_LOCKED, ROUTE_LOCKED -> HttpStatus.CONFLICT;
+        };
+        return ResponseEntity.status(status)
+                .body(ErrorResponse.of(code, "error." + code.toLowerCase(Locale.ROOT)));
+    }
+
+    @ExceptionHandler
     ResponseEntity<ErrorResponse> loginIdTaken(LoginIdTakenException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ErrorResponse.of("LOGIN_ID_TAKEN", "error.login_id_taken"));
@@ -51,6 +75,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         log.error("Unexpected error", e);
         return ResponseEntity.internalServerError()
                 .body(ErrorResponse.forStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+    }
+
+    /** A malformed ID or name in the URL points at nothing, so it is NOT_FOUND. */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException e, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        if (e instanceof MethodArgumentTypeMismatchException mismatch
+                && mismatch.getParameter().hasParameterAnnotation(PathVariable.class)) {
+            return handleExceptionInternal(e, null, headers, HttpStatus.NOT_FOUND, request);
+        }
+        return super.handleTypeMismatch(e, headers, status, request);
     }
 
     /** Spring MVC's own errors (404, 405, 415, malformed JSON) keep their status. */
