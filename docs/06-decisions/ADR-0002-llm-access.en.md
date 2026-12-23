@@ -2,6 +2,7 @@
 
 - Status: Accepted (2026-12-22)
 - Date: 2026-12-22
+- Updated: 2026-12-24, model and SDK version confirmed (approved on the Korean version, owner)
 - Decision maker: owner
 
 ## Context
@@ -21,7 +22,7 @@ Facts checked (as of 2026-12-22):
 
 We **do not rely on** the SDK's structured output (strict) feature. Whether it is guaranteed depends on the model, and a schema cannot tell whether a requirement code actually exists, so our own validation is needed anyway. JSON schema validation uses `networknt/json-schema-validator` (writing our own would be costly, and this library can use the schema files as they are). Compatibility with the Jackson version in Boot 4.2 is checked in S4; if it does not work, this ADR is updated.
 
-We use SDK **3.x** and pin the exact version in S4. **The SDK's automatic retries are turned off (`maxRetries(0)`).** If left on, they multiply with our own retries: one run could send up to 9 requests, and the call counts and logs would no longer reflect reality.
+We use SDK 3.x, pinned to **3.27.0** (confirmed in S4, 2026-12-24). **The SDK's automatic retries are turned off (`maxRetries(0)`).** If left on, they multiply with our own retries: one run could send up to 9 requests, and the call counts and logs would no longer reflect reality.
 
 ## Alternatives considered
 | Option | Pros | Cons |
@@ -35,7 +36,7 @@ The basis is not technical superiority but the balance between this project's pu
 
 ## Consequences
 - Token usage, retries, failure classes and validation errors are all recorded by our own code (REQ-011).
-- The model name and `max_tokens` are configurable. The exact model version is fixed when implementation starts (Q-001).
+- The model name and `max_tokens` are configurable. The model is **`claude-sonnet-5-6`** (confirmed in S4, 2026-12-24; Q-001).
 - The API key is handled only as a server environment variable (NFR-001).
 - Unit tests replace `LlmClient` with a fake implementation and verify the orchestrator without LLM calls.
 - To move to Spring AI or another provider later, add another implementation of `LlmClient`.

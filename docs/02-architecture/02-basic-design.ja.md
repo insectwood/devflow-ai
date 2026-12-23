@@ -1,8 +1,8 @@
 # 基本設計書（DevFlow AI）
 
 - 文書 ID：02-basic-design
-- 版数：v1.2
-- 状態：承認済み（ゲート 2、2026-12-22、韓国語版で承認。v1.1 の変更は 2026-12-23、v1.2 の変更は 2026-12-24 に承認）
+- 版数：v1.3
+- 状態：承認済み（ゲート 2、2026-12-22、韓国語版で承認。v1.1 の変更は 2026-12-23、v1.2 と v1.3 の変更は 2026-12-24 に承認）
 - 根拠文書：01-requirements v1.0（承認済み）
 - 関連 ADR：ADR-0001（主題）、ADR-0002（LLM 連携）、ADR-0003（ワークフローエンジン）、ADR-0004（技術スタック）
 
@@ -29,7 +29,8 @@ MVP の明示的な制限：
   ├ workflow    (成果物の状態遷移、承認記録、職務分掌)
   ├ agent       (Agent 共通インターフェース、オーケストレーター、Requirement/Design Agent、プロンプト、スキーマ検証)
   ├ llm         (LlmClient インターフェース + Anthropic SDK 実装)
-  └ audit       (エージェント実行の記録、呼び出し上限の集計)
+  ├ audit       (エージェント実行の記録、呼び出し上限の集計)
+  └ logging     (ログのマスキング)
         │ JDBC (Flyway)           │ HTTPS
    [PostgreSQL]              [Anthropic API]
 ```
@@ -49,6 +50,7 @@ Docker Compose は `app`（Spring Boot、SPA を含む）と `db` の 2 サー�
 ### 2.3 パッケージの原則
 - 依存の向き：web → 各ドメインサービス → repository。`llm` に依存するのは `agent` だけとする。
 - `common` には、複数の業務パッケージで共有する入力ルールのみを置きます。他の業務パッケージは参照しません。
+- `logging` はログのマスキングのみを担当します。他の業務パッケージは参照しません。
 - ドメインモジュール間の参照は、サービスインターフェースを通じてのみ行う。
 - **プロジェクト行ロック**：プロジェクトのデータを変更する処理はすべて、短いトランザクションの中でまず `projects` の行を `SELECT … FOR UPDATE` でロックし、状態を確認する。同じプロジェクトへの変更は 1 件ずつ順に処理される。LLM の呼び出し中は、ロックも DB 接続も保持しない。
 - プロジェクトのデータを参照するクエリは、すべて `project_id` で絞り込む（データ分離、3 次への備え）。
@@ -149,14 +151,15 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 | DES-DB-012 | approval_records | id, deliverable_id, round_no, design_document_id（null 可）, step_no（null 可）, role（null 可）, actor_id, action(SUBMIT/APPROVE/REJECT), comment, created_at | **追記専用**。SUBMIT では step_no と role が null。基本設計では対象の設計書 ID を必ず記録 |
 | DES-DB-013 | agent_runs | id, project_id, agent_type, purpose, requested_by, model, input_summary, started_at | **追記専用**。ゲートと上限の確認前に記録 |
 | DES-DB-014 | agent_run_attempts | id, agent_run_id, attempt_no, failure_class(null = 成功), validation_message, input_tokens, output_tokens, started_at, finished_at | **追記専用**。unique(agent_run_id, attempt_no) |
-| DES-DB-015 | agent_run_results | id, agent_run_id(unique), status(SUCCEEDED/FAILED/REJECTED_GATE/REJECTED_LIMIT/DISCARDED), output_json, total_input_tokens, total_output_tokens, finished_at | **追記専用**。結果の行がない場合、プロジェクトの有効な `active_run_id` と一致すれば「実行中」、それ以外は「中断」 |
+| DES-DB-015 | agent_run_results | id, agent_run_id(unique), status(SUCCEEDED/FAILED/REJECTED_GATE/REJECTED_LIMIT/DISCARDED), reason_code(null 可), output_json, total_input_tokens, total_output_tokens, finished_at | **追記専用**。`reason_code` は失敗・拒否の理由（GATE_NOT_PASSED、INPUT_TOO_LARGE、LIMIT_EXCEEDED、TIME_LIMIT、INTERNAL_ERROR、または最後の試行の失敗分類）。結果の行がない場合、プロジェクトの有効な `active_run_id` と一致すれば「実行中」、それ以外は「中断」 |
 | DES-DB-016 | design_documents | id, deliverable_id, agent_run_id, created_at | 再生成すると新しい行を追加（履歴を保持）。`deliverables.current_design_document_id` が現在の版 |
 | DES-DB-017 | design_items | id, design_document_id, code(DES-xxx), item_type(SCR/API/DB/FLW), title, body | unique(design_document_id, code)。code はサーバーが区分ごとの連番で付与 |
 | DES-DB-018 | design_item_requirements | design_item_id, requirement_id | PK(design_item_id, requirement_id)。トレーサビリティ表の元データ |
 
 ### 5.3 外部キーとインデックス
 - FK はすべて `ON DELETE RESTRICT` とする。削除は論理削除（要件）だけを使う。
-- インデックス：`project_members(user_id)`、`requirements(project_id)`、`agent_runs(project_id, started_at)`、`agent_run_attempts(agent_run_id)`、`approval_records(deliverable_id, created_at)`、`design_items(design_document_id)`、`design_item_requirements(requirement_id)`。
+- インデックス：`project_members(user_id)`、`requirements(project_id)`、`agent_runs(project_id, started_at)`、`approval_records(deliverable_id, created_at)`、`design_items(design_document_id)`、`design_item_requirements(requirement_id)`。
+- `agent_run_attempts` は unique(agent_run_id, attempt_no) がインデックスを兼ねる。
 - NFR-006 の測定条件は §9 に記載する。
 
 ### 5.4 追記専用（NFR-002）の実装方針
@@ -195,6 +198,7 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 | 失敗の分類（`failure_class`） | 例 | 再試行 |
 |---|---|---|
 | API_RATE_LIMIT, API_5XX, NETWORK, TIMEOUT | 429、5xx、接続失敗 | する |
+| INVALID_RESPONSE | 読み取れない 2xx 応答 | する |
 | TRUNCATED | `stop_reason=max_tokens` | する（簡潔に書く指示を追加） |
 | SCHEMA_INVALID | スキーマ違反 | する |
 | REFERENCE_INVALID | 存在しない要件コード、受入条件候補の欠落 | する |
@@ -271,7 +275,7 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 - 合格基準は設けず、値の記録だけを行う（DQ-011）。結果は `docs/05-test/eval-results/` に残す。
 
 ## 7. エージェントの入出力契約（概要）
-JSON スキーマは `backend/src/main/resources/schemas/` に置き、S4 で確定する。検証ライブラリは ADR-0002 に記録する。
+JSON スキーマは `backend/src/main/resources/schemas/` に置き、S5（分析）と S7（設計）で確定する。検証ライブラリは ADR-0002 に記録する。
 - 分析の出力：`findings[{requirement_codes[], kind, severity, description}]`、`acceptance_candidates[{requirement_code, text}]`、`checked_perspectives[]`
 - 設計の出力：`items[{type, title, body, requirement_codes[]}]`（コードはサーバーが付与）
 - 共通：スキーマにない項目は拒否し、文字列の長さに上限を設ける。画面では LLM のテキストをエスケープして表示する（React の既定動作を使い、`dangerouslySetInnerHTML` は禁止）。
@@ -311,7 +315,7 @@ JSON スキーマは `backend/src/main/resources/schemas/` に置き、S4 で確
 | NFR-002 | §5.4 | 統合テスト（UPDATE/DELETE/TRUNCATE の拒否） |
 | NFR-003 | FLW-001 の手順 6。モデル、`max_tokens`、上限は設定値。月額の上限は設けない（DQ-001） | 2 つの上限それぞれについて、超過時に呼び出しが行われないことのテスト |
 | NFR-004 | FLW-007 | 評価の結果ファイル |
-| NFR-005 | `docker compose up` で app と db を起動する。値は `.env.example` をコピーした `.env` から読み込む。`JWT_SECRET` または `DB_PASSWORD` がなければ起動を止めて理由を表示し、API キーがなければ起動はするが AI の実行だけ 503 とする。`LLM_MODE=fake` にすると、固定応答を返す偽の `LlmClient` により、キーなしで全体の流れを確認できる（ログのモデル名は `fake`）。Compose は HTTP のため、Cookie の `Secure` を外した local プロファイルを使う。シード（デモ用アカウントとプロジェクト）のパスワードは架空のデモ用の値とする | 新しい環境で README の手順だけで起動できることの確認 |
+| NFR-005 | `docker compose up` で app と db を起動する。値は `.env.example` をコピーした `.env` から読み込む。`JWT_SECRET` または `DB_PASSWORD` がなければ起動を止めて理由を表示し、API キーがなければ起動はするが AI の実行だけ 503 とする。`LLM_MODE=fake` にすると、入力に応じた所定の応答を返す偽の `LlmClient` により、キーなしで全体の流れを確認できる（ログのモデル名は `fake`）。Compose は HTTP のため、Cookie の `Secure` を外した local プロファイルを使う。シード（デモ用アカウントとプロジェクト）のパスワードは架空のデモ用の値とする | 新しい環境で README の手順だけで起動できることの確認 |
 | NFR-006 | インデックス（§5.3）。条件：プロジェクト 20 件、要件は全体の合計で 100 件（プロジェクトあたり 30 件以下）のローカル Docker 環境で、AI 呼び出しを除く API の p95 が 1 秒未満 | 統合テストで測定し、結果を記録 |
 | NFR-007 | シードとサンプルは架空のデータだけを使う | サンプルとシードのレビューチェックリスト |
 | NFR-008 | `ja`／`en` のメッセージファイル、キー欠落の検査テスト | テスト |
@@ -413,3 +417,4 @@ v0.3 で反映し、第 2 回レビューで 26 件が解決、10 件が一部�
 | v1.0 | 2026-12-22 | ゲート 2 承認。ADR-0002〜ADR-0004 も合わせて承認 | 本人（insectwood） |
 | v1.1 | 2026-12-23 | S1 詳細設計を反映：2.1 に `auth` パッケージを追加し、8章に 405・415・500 のエラーコードを追加（韓国語版で承認） | 本人（insectwood） |
 | v1.2 | 2026-12-24 | S2 詳細設計を反映：2.1 と 2.3 に `common` パッケージを追加（他の業務パッケージは参照しない）（韓国語版で承認） | 本人（insectwood） |
+| v1.3 | 2026-12-24 | S4 詳細設計を反映：2.1 と 2.3 に `logging` パッケージを追加、DES-FLW-001 の分類表に INVALID_RESPONSE を追加、DES-DB-015 に `reason_code` を追加、5.3 の試行のインデックスを unique 制約で代替、7 章のスキーマ確定時期を S5・S7 に変更、NFR-005 の偽の応答の表現を修正（韓国語版で承認） | 本人（insectwood） |

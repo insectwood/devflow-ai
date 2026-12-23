@@ -1,9 +1,10 @@
 # Traceability Matrix (DevFlow AI)
 
 - Document ID: traceability
-- Version: v1.3
+- Version: v1.4
 - Status: Approved (2026-12-24, approved on the Korean version)
-- Parent documents: 01-requirements v1.0, 02-basic-design v1.2
+- Parent documents: 01-requirements v1.0, 02-basic-design v1.3
+- TCs not run: of TC-035~040 of S4-1, only TC-040 (live) has not been run
 
 ## 1. Functional requirements
 | REQ | Status | DES | Implementation | TC |
@@ -18,19 +19,19 @@
 | REQ-008 | Not implemented | | | |
 | REQ-009 | Not implemented | | | |
 | REQ-010 | Not implemented | | | |
-| REQ-011 | Not implemented | | | |
-| REQ-012 | Not implemented | | | |
+| REQ-011 | Partial (S4-1): returns the token usage of one call. Recording and viewing run logs come in S4-2 | DES-FLW-001 | `llm` package | TC-036, TC-040 (live, not run yet) |
+| REQ-012 | Partial (S4-1): classification of call failures, blocking of automatic resends by the SDK and the HTTP layer. Retries and output validation come in S4-2 | DES-FLW-001 | `llm` package (`AnthropicLlmClient`, `SingleSendHttpClient`, `LlmException`) | TC-035, TC-036 |
 | REQ-013 | Not implemented | | | |
 | REQ-014 | Implemented (S2). The lock during review was checked by changing the DB value; connecting it to submission comes in S6 | DES-SCR-003, DES-API-007, DES-API-013~014, DES-DB-004~006, DES-FLW-004 | `ApprovalRouteService`, `ApprovalRouteController`, `RouteSection` | TC-014, TC-020~022 |
 
 ## 2. Non-functional requirements
 | NFR | Status | DES | Implementation | TC | Remaining |
 |---|---|---|---|---|---|
-| NFR-001 | Partial (S1) | DES-FLW-006, DES-DB-001 | BCrypt, keys in environment variables, input values not logged, CSRF, gitleaks in CI | TC-001, TC-008, TC-009, TC-011 | Log masking filter and its unit test (S4), grep of the build output |
+| NFR-001 | Partial (S1, S4-1) | DES-FLW-006, DES-DB-001 | BCrypt, keys in environment variables, input values not logged, CSRF, gitleaks in CI, log masking (`logging` package) | TC-001, TC-008, TC-009, TC-011, TC-039 | grep of the build output |
 | NFR-002 | Partial (S2) | DES-DB-006 | Append-only triggers on the approval route history, insert-only repository | TC-022 | The other 5 append-only tables (S4, S6) |
-| NFR-003 | Not implemented | | | | |
+| NFR-003 | Partial (S4-1) | DES-FLW-001 | One call = one HTTP request, configurable model, `max_tokens` and caps | TC-035, TC-037 | Cap check before a call (S4-2) |
 | NFR-004 | Not implemented | | | | |
-| NFR-005 | Partial (S0, S1) | | Docker Compose, `DB_PASSWORD` and `JWT_SECRET` required | TC-010 | Fake LLM mode, startup without an API key, demo data, check in a clean environment |
+| NFR-005 | Partial (S0, S1, S4-1) | DES-FLW-001 | Docker Compose, `DB_PASSWORD` and `JWT_SECRET` required, startup without an API key, fake LLM mode | TC-010, TC-038 | Fake responses per agent (S5, S7), demo data, check in a clean environment |
 | NFR-006 | Partial (S2, S3) | DES-DB-003, DES-DB-007 | Index on `project_members(user_id)`, UNIQUE index on `requirements(project_id, code)` | | Other indexes, response time measurement |
 | NFR-007 | Not implemented | | | | |
 | NFR-008 | Partial (S1~S3) | DES-SCR-001~004 | `messages_ja`, `messages_en` | TC-013 | Date and number formatting |
@@ -42,3 +43,4 @@
 | v1.1 | 2026-12-24 | Reflected S2: updated REQ-002, 003, 014 and NFR-002, 006, 008 (approved on the Korean version) | owner (insectwood) |
 | v1.2 | 2026-12-24 | Corrected the REQ-001 row: replaced `HomePage` with `ProjectListPage` in the implementation and added TC-024 (approved on the Korean version) | owner (insectwood) |
 | v1.3 | 2026-12-24 | Reflected S3: updated REQ-002, 004, 006 and NFR-006, 008 (approved on the Korean version) | owner (insectwood) |
+| v1.4 | 2026-12-24 | Reflected S4-1: updated REQ-011, 012 and NFR-001, 003, 005 (approved on the Korean version) | owner (insectwood) |

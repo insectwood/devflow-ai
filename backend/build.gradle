@@ -28,8 +28,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
     // OpenAPI document generated from code (design 4.1)
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0'
-    // ADR-0002; compatibility is verified and versions are confirmed in S4
-    implementation 'com.anthropic:anthropic-java:3.26.0'
+    // ADR-0002
+    implementation 'com.anthropic:anthropic-java:3.27.0'
     implementation 'com.networknt:json-schema-validator:3.0.9'
     runtimeOnly 'org.postgresql:postgresql'
 
@@ -44,5 +44,36 @@ dependencies {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // Live tests call the real API and need a key; run them with liveTest
+        excludeTags 'live'
+    }
+}
+
+// Calls the real LLM with the key from the repository's .env. Not part of build or CI.
+tasks.register('liveTest', Test) {
+    group = 'verification'
+    description = 'Runs the tests tagged "live" against the real Anthropic API.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'live'
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'failed'
+    }
+    def envFile = file('../.env')
+    doFirst {
+        // Only the key is read, and it is never printed
+        def line = envFile.exists()
+                ? envFile.readLines('UTF-8').find { it.replace('\uFEFF', '') ==~ /\s*ANTHROPIC_API_KEY\s*=.*/ }
+                : null
+        def key = line == null ? '' : line.substring(line.indexOf('=') + 1).trim().replaceAll(/^["']|["']$/, '')
+        if (key.isEmpty()) {
+            throw new GradleException('Set ANTHROPIC_API_KEY in the .env file at the repository root.')
+        }
+        environment 'ANTHROPIC_API_KEY', key
+    }
 }
