@@ -1,14 +1,14 @@
 # Traceability Matrix (DevFlow AI)
 
 - Document ID: traceability
-- Version: v1.1
+- Version: v1.2
 - Status: Approved (2026-12-24, approved on the Korean version)
 - Parent documents: 01-requirements v1.0, 02-basic-design v1.2
 
 ## 1. Functional requirements
 | REQ | Status | DES | Implementation | TC |
 |---|---|---|---|---|
-| REQ-001 | Implemented (S1) | DES-SCR-001, DES-API-001~004, DES-DB-001, DES-FLW-006 | `auth` package, `AuthController`, `MeController`, `JwtCookieFilter`, `LoginPage`, `HomePage` | TC-001~007, TC-012 |
+| REQ-001 | Implemented (S1) | DES-SCR-001, DES-API-001~004, DES-DB-001, DES-FLW-006 | `auth` package, `AuthController`, `MeController`, `JwtCookieFilter`, `LoginPage`, `ProjectListPage` | TC-001~007, TC-012, TC-024 |
 | REQ-002 | Partial (S2): adding and removing roles, access control. Refusing approval by a Viewer and the approval permission come in S6 | DES-SCR-003, DES-API-010~012, DES-DB-003, DES-FLW-004 | `project` package (`MemberService`, `ProjectAccess`), `MemberController`, `ProjectAccessInterceptor`, `MemberSection` | TC-016~019, TC-021 |
 | REQ-003 | Implemented (S2) | DES-SCR-002~003, DES-API-006~009, DES-DB-002, DES-DB-010 | `ProjectService`, `ProjectController`, `DeliverableService`, `ProjectListPage`, `ProjectPage` | TC-014~017, TC-023, TC-024 |
 | REQ-004 | Not implemented | | | |
@@ -40,3 +40,4 @@
 |---|---|---|---|
 | v1.0 | 2026-12-23 | Traceability up to S1 (approved on the Korean version) | owner (insectwood) |
 | v1.1 | 2026-12-24 | Reflected S2: updated REQ-002, 003, 014 and NFR-002, 006, 008 (approved on the Korean version) | owner (insectwood) |
+| v1.2 | 2026-12-24 | Corrected the REQ-001 row: replaced `HomePage` with `ProjectListPage` in the implementation and added TC-024 (approved on the Korean version) | owner (insectwood) |
