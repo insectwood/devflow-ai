@@ -19,3 +19,6 @@ app:
     token-ttl: 2h
     password-min-length: 12
     cookie-secure: true
+  requirement:
+    # Provisional cap (DQ-010)
+    max-per-project: 30

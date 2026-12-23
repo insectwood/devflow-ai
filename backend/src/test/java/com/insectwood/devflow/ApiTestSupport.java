@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,7 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Signed-in HTTP calls and project fixtures shared by the S2 tests. */
+/** Signed-in HTTP calls and project fixtures shared by the API tests. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 abstract class ApiTestSupport {
@@ -103,6 +104,29 @@ abstract class ApiTestSupport {
                 json("login_id", user.loginId(), "role", role));
     }
 
+    protected String requirement(String title, String category, String originalText) {
+        return json("title", title, "category", category, "original_text", originalText);
+    }
+
+    protected HttpResponse<String> createRequirement(Session actor, String projectId, String title)
+            throws Exception {
+        return call(actor, "POST", requirementsPath(projectId), requirement(title, "FUNCTIONAL", "受注を登録する。"));
+    }
+
+    protected String newRequirement(Session actor, String projectId, String title) throws Exception {
+        HttpResponse<String> response = createRequirement(actor, projectId, title);
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        return body(response).get("id").asString();
+    }
+
+    protected static String requirementsPath(String projectId) {
+        return "/api/projects/" + projectId + "/requirements";
+    }
+
+    protected static String requirementPath(String requirementId) {
+        return "/api/requirements/" + requirementId;
+    }
+
     protected static String rolePath(String projectId, Session user, String role) {
         return "/api/projects/" + projectId + "/members/" + user.userId() + "/" + role;
     }
@@ -135,6 +159,22 @@ abstract class ApiTestSupport {
 
     protected HttpResponse<String> send(HttpRequest request) throws Exception {
         return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    protected void awaitBlockedSessions(int expected) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        Integer blocked = 0;
+        while (System.nanoTime() < deadline) {
+            blocked = jdbc.queryForObject("""
+                    SELECT count(*) FROM pg_stat_activity
+                    WHERE datname = current_database() AND wait_event_type = 'Lock'
+                    """, Integer.class);
+            if (blocked == expected) {
+                return;
+            }
+            Thread.sleep(20);
+        }
+        throw new AssertionError(expected + " sessions should be waiting for a lock, found " + blocked);
     }
 
     private static String cookie(HttpResponse<String> response, String name) {

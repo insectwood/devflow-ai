@@ -2,12 +2,14 @@ package com.insectwood.devflow.web;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import com.insectwood.devflow.auth.InvalidSignupException;
 import com.insectwood.devflow.auth.LoginFailedException;
 import com.insectwood.devflow.auth.LoginIdTakenException;
 import com.insectwood.devflow.common.InvalidFieldsException;
 import com.insectwood.devflow.project.ProjectException;
+import com.insectwood.devflow.requirement.RequirementLimitException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -52,10 +54,18 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         HttpStatus status = switch (e.getReason()) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case ROLE_ALREADY_ASSIGNED, LAST_PM, DELIVERABLE_LOCKED, ROUTE_LOCKED -> HttpStatus.CONFLICT;
+            case ROLE_ALREADY_ASSIGNED, LAST_PM, DELIVERABLE_LOCKED, ROUTE_LOCKED, RUN_IN_PROGRESS ->
+                    HttpStatus.CONFLICT;
         };
         return ResponseEntity.status(status)
                 .body(ErrorResponse.of(code, "error." + code.toLowerCase(Locale.ROOT)));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> requirementLimit(RequirementLimitException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("REQUIREMENT_LIMIT", "error.requirement_limit",
+                        Map.of("limit", e.getLimit())));
     }
 
     @ExceptionHandler

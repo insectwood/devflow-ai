@@ -1,8 +1,8 @@
 import { useState, type SubmitEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { login, signup } from '../api/auth'
-import { ApiError } from '../api/client'
-import { t, tServer } from '../messages'
+import { errorMessages } from '../api/errors'
+import { t } from '../messages'
 
 /** DES-SCR-001: login and sign-up. */
 export default function LoginPage() {
@@ -38,12 +38,7 @@ export default function LoginPage() {
         setNotice(t('signup.success'))
       }
     } catch (error) {
-      if (error instanceof ApiError) {
-        const { details, message_key } = error.body
-        setErrors((details?.map((d) => d.message_key) ?? [message_key]).map(tServer))
-      } else {
-        setErrors([t('error.internal')])
-      }
+      setErrors(errorMessages(error))
     } finally {
       setBusy(false)
     }

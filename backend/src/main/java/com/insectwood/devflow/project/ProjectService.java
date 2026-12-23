@@ -92,6 +92,12 @@ public class ProjectService {
         return summary(project, access.requireMember(projectId, userId));
     }
 
+    /** An AI run blocks changes until it ends or expires (DES-FLW-001). */
+    @Transactional(readOnly = true)
+    public boolean hasActiveRun(UUID projectId) {
+        return projects.hasActiveRun(projectId, Instant.now());
+    }
+
     private static Summary summary(Project project, Set<ProjectRole> myRoles) {
         return new Summary(project.getId(), project.getName(), project.getDescription(), myRoles,
                 project.getCreatedAt());

@@ -7,7 +7,7 @@ export function errorMessages(error: unknown): string[] {
     return [t('error.internal')]
   }
   const { details, message_key } = error.body
-  return (details?.map((d) => d.message_key) ?? [message_key]).map(tServer)
+  return (Array.isArray(details) ? details.map((d) => d.message_key) : [message_key]).map(tServer)
 }
 
 export const isUnauthenticated = (error: unknown) => error instanceof ApiError && error.status === 401
