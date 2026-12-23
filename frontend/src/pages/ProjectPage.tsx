@@ -58,6 +58,9 @@ export default function ProjectPage() {
           <p>
             {t('project.my_roles')}: {data.project.my_roles.map((role) => t(`role.${role}`)).join(', ')}
           </p>
+          <p>
+            <Link to={`/projects/${id}/requirements`}>{t('requirement.page_title')}</Link>
+          </p>
           <h2>{t('project.edit_title')}</h2>
           <ErrorList errors={errors} />
           {saved && <p role="status">{t('project.saved')}</p>}

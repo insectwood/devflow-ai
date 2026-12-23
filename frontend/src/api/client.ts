@@ -1,7 +1,8 @@
 export interface ErrorBody {
   code: string
   message_key: string
-  details?: { field: string; message_key: string }[]
+  /** Field errors as a list, or an object such as {limit} that the message does not need. */
+  details?: { field: string; message_key: string }[] | Record<string, unknown>
 }
 
 export class ApiError extends Error {

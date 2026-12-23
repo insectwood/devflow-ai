@@ -123,20 +123,4 @@ class ProjectConcurrencyTests extends ApiTestSupport {
         assertThat(countRole(id, "PM")).isZero();
         assertThat(countRole(id, "VIEWER")).isEqualTo(1);
     }
-
-    private void awaitBlockedSessions(int expected) throws InterruptedException {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        Integer blocked = 0;
-        while (System.nanoTime() < deadline) {
-            blocked = jdbc.queryForObject("""
-                    SELECT count(*) FROM pg_stat_activity
-                    WHERE datname = current_database() AND wait_event_type = 'Lock'
-                    """, Integer.class);
-            if (blocked == expected) {
-                return;
-            }
-            Thread.sleep(20);
-        }
-        throw new AssertionError(expected + " sessions should be waiting for a lock, found " + blocked);
-    }
 }

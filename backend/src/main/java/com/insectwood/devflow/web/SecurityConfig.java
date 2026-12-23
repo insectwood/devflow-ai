@@ -37,7 +37,8 @@ public class SecurityConfig {
                         .accessDeniedHandler(errorHandler))
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/login", "/projects/*")
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/login", "/projects/*",
+                                "/projects/*/requirements")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
                         .requestMatchers("/api/**").authenticated()

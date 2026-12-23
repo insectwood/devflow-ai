@@ -2,6 +2,7 @@ package com.insectwood.devflow.project;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -35,6 +36,15 @@ public class ProjectAccess {
         } catch (IllegalArgumentException e) {
             throw new ProjectException(Reason.NOT_FOUND);
         }
+        checkRequest(Optional.of(id), userId, httpMethod);
+    }
+
+    /**
+     * The same rule for a URL that names a resource instead of a project. The resource's module
+     * supplies the project, empty when there is no such resource.
+     */
+    public void checkRequest(Optional<UUID> projectId, UUID userId, String httpMethod) {
+        UUID id = projectId.orElseThrow(() -> new ProjectException(Reason.NOT_FOUND));
         if (READ_METHODS.contains(httpMethod)) {
             requireMember(id, userId);
         } else {
