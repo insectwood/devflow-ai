@@ -33,6 +33,10 @@ Docker が必要です。
 2. `docker compose up --build` を実行します。
 3. http://localhost:8080 を開きます。
 
+AI の設定（任意。未設定でも起動します）：
+- `ANTHROPIC_API_KEY`：AI の実行に必要です
+- `LLM_MODE`：`anthropic`（既定）または `fake`（キーなしで偽の回答を返します）
+
 `JWT_SECRET` の値は次のコマンドで生成できます。
 ```powershell
 # Windows (PowerShell)

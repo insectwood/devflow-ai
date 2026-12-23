@@ -19,6 +19,20 @@ app:
     token-ttl: 2h
     password-min-length: 12
     cookie-secure: true
+  llm:
+    # anthropic or fake; any other value stops startup
+    mode: ${LLM_MODE:anthropic}
+    # May be empty: the application starts, only AI runs are unavailable
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: https://api.anthropic.com
+    model: claude-sonnet-5-6
+    effort: medium
+    # Provisional, settled in S5 by measurement (DQ-010)
+    max-tokens: 16000
+    input-limit-chars: 80000
+    daily-call-limit: 30
+    call-timeout: 120s
+    run-timeout: 240s
   requirement:
     # Provisional cap (DQ-010)
     max-per-project: 30
