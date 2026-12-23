@@ -1,8 +1,8 @@
 # Basic Design Document (DevFlow AI)
 
 - Document ID: 02-basic-design
-- Version: v1.2
-- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2 change approved 2026-12-24)
+- Version: v1.3
+- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2 and v1.3 changes approved 2026-12-24)
 - Parent document: 01-requirements v1.0 (approved)
 - Related ADRs: ADR-0001 (theme), ADR-0002 (LLM access), ADR-0003 (workflow engine), ADR-0004 (tech stack)
 
@@ -29,7 +29,8 @@ Explicit limits of the MVP:
   ├ workflow    (deliverable state transitions, approval records, segregation of duties)
   ├ agent       (common Agent interface, orchestrator, Requirement/Design Agent, prompts, schema validation)
   ├ llm         (LlmClient interface + Anthropic SDK implementation)
-  └ audit       (agent run records, call-cap counting)
+  ├ audit       (agent run records, call-cap counting)
+  └ logging     (log masking)
         │ JDBC (Flyway)           │ HTTPS
    [PostgreSQL]              [Anthropic API]
 ```
@@ -49,6 +50,7 @@ Docker Compose has two services: `app` (Spring Boot including the SPA) and `db`.
 ### 2.3 Package rules
 - Dependency direction: web -> domain services -> repository. Only `agent` depends on `llm`.
 - `common` holds only the input rules shared by several domain packages. It does not refer to any other domain package.
+- `logging` only masks log output. It does not refer to any other domain package.
 - Domain modules refer to each other only through service interfaces.
 - **Project row lock**: every operation that changes project data first locks the `projects` row with `SELECT … FOR UPDATE` inside a short transaction and then checks the state. Changes to the same project are processed one at a time. Neither a lock nor a DB connection is held during an LLM call.
 - Every query for project data filters by `project_id` (data separation, preparation for phase 3).
@@ -149,14 +151,15 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 | DES-DB-012 | approval_records | id, deliverable_id, round_no, design_document_id (nullable), step_no (nullable), role (nullable), actor_id, action(SUBMIT/APPROVE/REJECT), comment, created_at | **Append-only**. For SUBMIT, step_no and role are null. For the basic design, the target design document ID is always recorded |
 | DES-DB-013 | agent_runs | id, project_id, agent_type, purpose, requested_by, model, input_summary, started_at | **Append-only**. Recorded before the gate and limit checks |
 | DES-DB-014 | agent_run_attempts | id, agent_run_id, attempt_no, failure_class(null = success), validation_message, input_tokens, output_tokens, started_at, finished_at | **Append-only**. unique(agent_run_id, attempt_no) |
-| DES-DB-015 | agent_run_results | id, agent_run_id(unique), status(SUCCEEDED/FAILED/REJECTED_GATE/REJECTED_LIMIT/DISCARDED), output_json, total_input_tokens, total_output_tokens, finished_at | **Append-only**. When there is no result row: "running" if it matches the project's valid `active_run_id`, otherwise "interrupted" |
+| DES-DB-015 | agent_run_results | id, agent_run_id(unique), status(SUCCEEDED/FAILED/REJECTED_GATE/REJECTED_LIMIT/DISCARDED), reason_code(nullable), output_json, total_input_tokens, total_output_tokens, finished_at | **Append-only**. `reason_code` is why the run failed or was rejected (GATE_NOT_PASSED, INPUT_TOO_LARGE, LIMIT_EXCEEDED, TIME_LIMIT, INTERNAL_ERROR, or the failure class of the last attempt). When there is no result row: "running" if it matches the project's valid `active_run_id`, otherwise "interrupted" |
 | DES-DB-016 | design_documents | id, deliverable_id, agent_run_id, created_at | Regeneration adds a new row (history is kept). `deliverables.current_design_document_id` is the current one |
 | DES-DB-017 | design_items | id, design_document_id, code(DES-xxx), item_type(SCR/API/DB/FLW), title, body | unique(design_document_id, code). The server assigns code as a sequence per type |
 | DES-DB-018 | design_item_requirements | design_item_id, requirement_id | PK(design_item_id, requirement_id). Source of the traceability table |
 
 ### 5.3 Foreign keys and indexes
 - All FKs are `ON DELETE RESTRICT`. The only deletion used is logical deletion (requirements).
-- Indexes: `project_members(user_id)`, `requirements(project_id)`, `agent_runs(project_id, started_at)`, `agent_run_attempts(agent_run_id)`, `approval_records(deliverable_id, created_at)`, `design_items(design_document_id)`, `design_item_requirements(requirement_id)`.
+- Indexes: `project_members(user_id)`, `requirements(project_id)`, `agent_runs(project_id, started_at)`, `approval_records(deliverable_id, created_at)`, `design_items(design_document_id)`, `design_item_requirements(requirement_id)`.
+- For `agent_run_attempts`, unique(agent_run_id, attempt_no) serves as the index.
 - Measurement conditions for NFR-006 are in §9.
 
 ### 5.4 Append-only policy (NFR-002)
@@ -195,6 +198,7 @@ While a run is active, requirement changes, candidate adoption and submission in
 | Failure class (`failure_class`) | Example | Retry |
 |---|---|---|
 | API_RATE_LIMIT, API_5XX, NETWORK, TIMEOUT | 429, 5xx, connection failure | Yes |
+| INVALID_RESPONSE | A 2xx response that cannot be read | Yes |
 | TRUNCATED | `stop_reason=max_tokens` | Yes (adding an instruction to be concise) |
 | SCHEMA_INVALID | Schema violation | Yes |
 | REFERENCE_INVALID | Non-existent requirement code, missing acceptance criteria candidate | Yes |
@@ -271,7 +275,7 @@ Submit, approve and reject requests carry the `row_version` the screen read. Aft
 - There is no pass threshold; values are only recorded (DQ-011). Results are kept in `docs/05-test/eval-results/`.
 
 ## 7. Agent input/output contracts (summary)
-JSON schemas live in `backend/src/main/resources/schemas/` and are finalized in S4. The validation library is recorded in ADR-0002.
+JSON schemas live in `backend/src/main/resources/schemas/` and are finalized in S5 (analysis) and S7 (design). The validation library is recorded in ADR-0002.
 - Analysis output: `findings[{requirement_codes[], kind, severity, description}]`, `acceptance_candidates[{requirement_code, text}]`, `checked_perspectives[]`
 - Design output: `items[{type, title, body, requirement_codes[]}]` (codes are assigned by the server)
 - Common: fields not in the schema are rejected, and string lengths are capped. The UI escapes LLM text (React default, `dangerouslySetInnerHTML` prohibited).
@@ -311,7 +315,7 @@ Messages are returned as `message_key` and converted by the UI. Stack traces, AP
 | NFR-002 | §5.4 | Integration test (UPDATE/DELETE/TRUNCATE refused) |
 | NFR-003 | FLW-001 step 6. Model, `max_tokens` and caps are configurable. No monthly cost cap (DQ-001) | For each of the two caps, a test that no call is made when it is exceeded |
 | NFR-004 | FLW-007 | Evaluation result files |
-| NFR-005 | `docker compose up` starts app + db. Values come from `.env`, copied from `.env.example`. Without `JWT_SECRET` or `DB_PASSWORD`, startup stops and shows the reason; without an API key, the application starts and only AI runs return 503. With `LLM_MODE=fake`, a fake `LlmClient` with fixed responses shows the whole flow without a key (the model name in the log is `fake`). Compose uses HTTP, so it runs with the local profile, where the cookie's `Secure` is off. Seed passwords (demo accounts and project) are made-up demo values | Startup in a clean environment using only the README steps |
+| NFR-005 | `docker compose up` starts app + db. Values come from `.env`, copied from `.env.example`. Without `JWT_SECRET` or `DB_PASSWORD`, startup stops and shows the reason; without an API key, the application starts and only AI runs return 503. With `LLM_MODE=fake`, a fake `LlmClient` with predetermined responses that match the input shows the whole flow without a key (the model name in the log is `fake`). Compose uses HTTP, so it runs with the local profile, where the cookie's `Secure` is off. Seed passwords (demo accounts and project) are made-up demo values | Startup in a clean environment using only the README steps |
 | NFR-006 | Indexes (§5.3). Conditions: local Docker environment with 20 projects and 100 requirements in total (at most 30 per project); p95 of APIs excluding AI calls below 1 second | Measured by integration test, results recorded |
 | NFR-007 | Seed and sample data are fictional only | Review checklist for sample and seed files |
 | NFR-008 | `ja`/`en` message files, missing-key test | Test |
@@ -413,3 +417,4 @@ Among the scope reduction proposals, dropping the `en` message file was not adop
 | v1.0 | 2026-12-22 | Gate 2 approved, together with ADR-0002 to ADR-0004 | owner (insectwood) |
 | v1.1 | 2026-12-23 | Reflected the S1 detail design: added the `auth` package to 2.1 and the 405, 415 and 500 error codes to section 8 (approved on the Korean version) | owner (insectwood) |
 | v1.2 | 2026-12-24 | Reflected the S2 detail design: added the `common` package to 2.1 and 2.3 (it refers to no other domain package) (approved on the Korean version) | owner (insectwood) |
+| v1.3 | 2026-12-24 | Reflected the S4 detail design: added the `logging` package to 2.1 and 2.3, added INVALID_RESPONSE to the failure table of DES-FLW-001, added `reason_code` to DES-DB-015, replaced the attempt index in 5.3 with the unique constraint, moved the schema finalization in chapter 7 to S5 and S7, and reworded the fake responses in NFR-005 (approved on the Korean version) | owner (insectwood) |
