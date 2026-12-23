@@ -21,7 +21,7 @@ function csrfToken(): string | undefined {
 }
 
 /** Same-origin JSON request. State-changing requests carry the CSRF header (DES-FLW-006). */
-export async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {}
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'

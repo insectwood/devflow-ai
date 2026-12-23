@@ -3,11 +3,14 @@ package com.insectwood.devflow.auth;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import com.insectwood.devflow.common.InvalidFieldsException;
+import com.insectwood.devflow.common.TextRules;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -40,10 +43,11 @@ public class AuthService {
         if (loginId == null || !LOGIN_ID.matcher(loginId).matches()) {
             invalid.add("login_id");
         }
-        if (password == null || length(password) < properties.passwordMinLength() || tooLong(password)) {
+        if (password == null || TextRules.length(password) < properties.passwordMinLength() || tooLong(password)
+                || TextRules.hasNul(password)) {
             invalid.add("password");
         }
-        if (name.isEmpty() || length(name) > DISPLAY_NAME_MAX) {
+        if (name.isEmpty() || TextRules.length(name) > DISPLAY_NAME_MAX || TextRules.hasNul(name)) {
             invalid.add("display_name");
         }
         if (!invalid.isEmpty()) {
@@ -65,6 +69,16 @@ public class AuthService {
     }
 
     public User authenticate(String loginId, String password) {
+        List<InvalidFieldsException.Violation> invalid = new ArrayList<>();
+        if (TextRules.hasNul(loginId)) {
+            invalid.add(InvalidFieldsException.field("login_id"));
+        }
+        if (TextRules.hasNul(password)) {
+            invalid.add(InvalidFieldsException.field("password"));
+        }
+        if (!invalid.isEmpty()) {
+            throw new InvalidFieldsException(invalid);
+        }
         Optional<User> user = users.findByLoginId(loginId);
         String hash = user.map(User::getPasswordHash).orElse(dummyHash);
         // No stored password can exceed the BCrypt limit, so longer input never matches.
@@ -79,8 +93,12 @@ public class AuthService {
         return users.findById(id);
     }
 
-    private static int length(String value) {
-        return value.codePointCount(0, value.length());
+    public Optional<User> findByLoginId(String loginId) {
+        return users.findByLoginId(loginId);
+    }
+
+    public List<User> findAllByIds(Collection<UUID> ids) {
+        return users.findAllById(ids);
     }
 
     private static boolean tooLong(String password) {
