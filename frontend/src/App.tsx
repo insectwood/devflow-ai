@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import AgentRunPage from './pages/AgentRunPage'
 import LoginPage from './pages/LoginPage'
 import ProjectListPage from './pages/ProjectListPage'
 import ProjectPage from './pages/ProjectPage'
@@ -12,6 +13,7 @@ function App() {
         <Route path="/" element={<ProjectListPage />} />
         <Route path="/projects/:id" element={<ProjectPage />} />
         <Route path="/projects/:id/requirements" element={<RequirementPage />} />
+        <Route path="/projects/:id/agent-runs" element={<AgentRunPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

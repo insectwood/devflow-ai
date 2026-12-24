@@ -2,12 +2,14 @@ package com.insectwood.devflow.project;
 
 import static com.insectwood.devflow.common.InvalidFieldsException.field;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -15,6 +17,7 @@ import java.util.stream.Collectors;
 import com.insectwood.devflow.common.InvalidFieldsException;
 import com.insectwood.devflow.common.TextRules;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** DES-API-006 to 009 (REQ-003). */
@@ -39,14 +42,16 @@ public class ProjectService {
     private final ProjectAccess access;
     private final ApprovalRouteService routes;
     private final DeliverableStatusPort deliverables;
+    private final Clock clock;
 
     ProjectService(ProjectRepository projects, ProjectMemberRepository members, ProjectAccess access,
-            ApprovalRouteService routes, DeliverableStatusPort deliverables) {
+            ApprovalRouteService routes, DeliverableStatusPort deliverables, Clock clock) {
         this.projects = projects;
         this.members = members;
         this.access = access;
         this.routes = routes;
         this.deliverables = deliverables;
+        this.clock = clock;
     }
 
     /** Newest first, only the projects the user belongs to. */
@@ -95,7 +100,33 @@ public class ProjectService {
     /** An AI run blocks changes until it ends or expires (DES-FLW-001). */
     @Transactional(readOnly = true)
     public boolean hasActiveRun(UUID projectId) {
-        return projects.hasActiveRun(projectId, Instant.now());
+        return projects.hasActiveRun(projectId, clock.instant());
+    }
+
+    /** The run that holds the project now, empty when there is none or it has expired. */
+    @Transactional(readOnly = true)
+    public Optional<UUID> runningRunId(UUID projectId) {
+        return projects.findActiveRun(projectId)
+                .filter(run -> run.expiresAt().isAfter(clock.instant()))
+                .map(ActiveRun::runId);
+    }
+
+    /** The mark as stored, expired or not. */
+    @Transactional(readOnly = true)
+    public Optional<ActiveRun> activeRun(UUID projectId) {
+        return projects.findActiveRun(projectId);
+    }
+
+    /** Call only while holding the project lock. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void markRun(UUID projectId, UUID runId, Instant expiresAt) {
+        projects.markRun(projectId, runId, expiresAt);
+    }
+
+    /** Removes the mark only if it is still this run's. Call only while holding the project lock. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void clearRun(UUID projectId, UUID runId) {
+        projects.clearRun(projectId, runId);
     }
 
     private static Summary summary(Project project, Set<ProjectRole> myRoles) {
