@@ -1,8 +1,8 @@
 # 基本設計書（DevFlow AI）
 
 - 文書 ID：02-basic-design
-- 版数：v1.3
-- 状態：承認済み（ゲート 2、2026-12-22、韓国語版で承認。v1.1 の変更は 2026-12-23、v1.2 と v1.3 の変更は 2026-12-24 に承認）
+- 版数：v1.4
+- 状態：承認済み（ゲート 2、2026-12-22、韓国語版で承認。v1.1 の変更は 2026-12-23、v1.2、v1.3、v1.4 の変更は 2026-12-24 に承認）
 - 根拠文書：01-requirements v1.0（承認済み）
 - 関連 ADR：ADR-0001（主題）、ADR-0002（LLM 連携）、ADR-0003（ワークフローエンジン）、ADR-0004（技術スタック）
 
@@ -149,7 +149,7 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 | DES-DB-010 | deliverables | id, project_id, type(REQUIREMENTS/BASIC_DESIGN), status(DRAFT/IN_REVIEW/APPROVED), round_no, current_step, current_design_document_id（null 可）, row_version | **unique(project_id, type)**（工程ごとに 1 件、プロジェクト作成時に生成）。row_version は、画面で見ていた状態から変わっていないかの確認に使う |
 | DES-DB-011 | deliverable_snapshot_items | id, deliverable_id, round_no, requirement_id, title, category, original_text, acceptance_conditions | **追記専用**。要件の成果物の承認依頼時点の内容。unique(deliverable_id, round_no, requirement_id) |
 | DES-DB-012 | approval_records | id, deliverable_id, round_no, design_document_id（null 可）, step_no（null 可）, role（null 可）, actor_id, action(SUBMIT/APPROVE/REJECT), comment, created_at | **追記専用**。SUBMIT では step_no と role が null。基本設計では対象の設計書 ID を必ず記録 |
-| DES-DB-013 | agent_runs | id, project_id, agent_type, purpose, requested_by, model, input_summary, started_at | **追記専用**。ゲートと上限の確認前に記録 |
+| DES-DB-013 | agent_runs | id, project_id, agent_type, purpose, requested_by, model, input_summary, started_at | **追記専用**。ゲートと上限の確認前に記録。`purpose` は Agent が決める短いコード（例：REQUIREMENT_ANALYSIS、50 文字以内）で、画面は既知のコードを表示文言に置き換える |
 | DES-DB-014 | agent_run_attempts | id, agent_run_id, attempt_no, failure_class(null = 成功), validation_message, input_tokens, output_tokens, started_at, finished_at | **追記専用**。unique(agent_run_id, attempt_no) |
 | DES-DB-015 | agent_run_results | id, agent_run_id(unique), status(SUCCEEDED/FAILED/REJECTED_GATE/REJECTED_LIMIT/DISCARDED), reason_code(null 可), output_json, total_input_tokens, total_output_tokens, finished_at | **追記専用**。`reason_code` は失敗・拒否の理由（GATE_NOT_PASSED、INPUT_TOO_LARGE、LIMIT_EXCEEDED、TIME_LIMIT、INTERNAL_ERROR、または最後の試行の失敗分類）。結果の行がない場合、プロジェクトの有効な `active_run_id` と一致すれば「実行中」、それ以外は「中断」 |
 | DES-DB-016 | design_documents | id, deliverable_id, agent_run_id, created_at | 再生成すると新しい行を追加（履歴を保持）。`deliverables.current_design_document_id` が現在の版 |
@@ -190,7 +190,7 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 9. 応答を検証し、試行ごとに `agent_run_attempts` に記録する。
 
 **C. 終了（短いトランザクション 1 つ）**
-10. プロジェクト行をロックし、`active_run_id` がこの実行のものかを再確認する。異なる場合（期限切れの後に別の実行が始まった場合）は業務データに反映せず、`DISCARDED` を記録して 409 `RUN_DISCARDED` を返す。
+10. プロジェクト行をロックし、`active_run_id` がこの実行のものか、有効期限が過ぎていないかを再確認します（ロック取得後に、開始時と同じ時計で確認します）。`active_run_id` が異なる場合（期限切れの後に別の実行が始まった場合）や、期限が切れている場合（別の実行がなくても）は業務データに反映せず、`DISCARDED` を記録して 409 `RUN_DISCARDED` を返します。実行中の印がまだこの実行のものであれば解除します。期限が切れると要件の修正と提出が可能になるため、古い結果が保存されたり、レビュー中の文書が変わったりするおそれがあるからです。
 11. 成功なら結果を保存して `SUCCEEDED`、それ以外は業務データを保存せず `FAILED` または `REJECTED_LIMIT` とする（REQ-012）。いずれの場合も `active_run_id` を空にする。
 
 実行中は、同じプロジェクトの要件の変更、候補の採用、提出を 409 `RUN_IN_PROGRESS` で拒否する。これにより、古い原文に基づく分析結果が保存されることも、レビュー開始後に設計書が変わることもない。
@@ -418,3 +418,4 @@ v0.3 で反映し、第 2 回レビューで 26 件が解決、10 件が一部�
 | v1.1 | 2026-12-23 | S1 詳細設計を反映：2.1 に `auth` パッケージを追加し、8章に 405・415・500 のエラーコードを追加（韓国語版で承認） | 本人（insectwood） |
 | v1.2 | 2026-12-24 | S2 詳細設計を反映：2.1 と 2.3 に `common` パッケージを追加（他の業務パッケージは参照しない）（韓国語版で承認） | 本人（insectwood） |
 | v1.3 | 2026-12-24 | S4 詳細設計を反映：2.1 と 2.3 に `logging` パッケージを追加、DES-FLW-001 の分類表に INVALID_RESPONSE を追加、DES-DB-015 に `reason_code` を追加、5.3 の試行のインデックスを unique 制約で代替、7 章のスキーマ確定時期を S5・S7 に変更、NFR-005 の偽の応答の表現を修正（韓国語版で承認） | 本人（insectwood） |
+| v1.4 | 2026-12-24 | S4-2 の実装前の確認を反映：DES-FLW-001 の 10 で期限切れの実行も破棄し、DES-DB-013 に `purpose` の説明を追加（韓国語版で承認） | 本人（insectwood） |

@@ -1,8 +1,8 @@
 # Basic Design Document (DevFlow AI)
 
 - Document ID: 02-basic-design
-- Version: v1.3
-- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2 and v1.3 changes approved 2026-12-24)
+- Version: v1.4
+- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24)
 - Parent document: 01-requirements v1.0 (approved)
 - Related ADRs: ADR-0001 (theme), ADR-0002 (LLM access), ADR-0003 (workflow engine), ADR-0004 (tech stack)
 
@@ -149,7 +149,7 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 | DES-DB-010 | deliverables | id, project_id, type(REQUIREMENTS/BASIC_DESIGN), status(DRAFT/IN_REVIEW/APPROVED), round_no, current_step, current_design_document_id (nullable), row_version | **unique(project_id, type)** (one per phase, created with the project). row_version is used to detect that the state differs from what the screen showed |
 | DES-DB-011 | deliverable_snapshot_items | id, deliverable_id, round_no, requirement_id, title, category, original_text, acceptance_conditions | **Append-only**. Content of the requirements deliverable at submission. unique(deliverable_id, round_no, requirement_id) |
 | DES-DB-012 | approval_records | id, deliverable_id, round_no, design_document_id (nullable), step_no (nullable), role (nullable), actor_id, action(SUBMIT/APPROVE/REJECT), comment, created_at | **Append-only**. For SUBMIT, step_no and role are null. For the basic design, the target design document ID is always recorded |
-| DES-DB-013 | agent_runs | id, project_id, agent_type, purpose, requested_by, model, input_summary, started_at | **Append-only**. Recorded before the gate and limit checks |
+| DES-DB-013 | agent_runs | id, project_id, agent_type, purpose, requested_by, model, input_summary, started_at | **Append-only**. Recorded before the gate and limit checks. `purpose` is a short code chosen by the agent (for example REQUIREMENT_ANALYSIS, up to 50 characters); the screen replaces codes it knows with display text |
 | DES-DB-014 | agent_run_attempts | id, agent_run_id, attempt_no, failure_class(null = success), validation_message, input_tokens, output_tokens, started_at, finished_at | **Append-only**. unique(agent_run_id, attempt_no) |
 | DES-DB-015 | agent_run_results | id, agent_run_id(unique), status(SUCCEEDED/FAILED/REJECTED_GATE/REJECTED_LIMIT/DISCARDED), reason_code(nullable), output_json, total_input_tokens, total_output_tokens, finished_at | **Append-only**. `reason_code` is why the run failed or was rejected (GATE_NOT_PASSED, INPUT_TOO_LARGE, LIMIT_EXCEEDED, TIME_LIMIT, INTERNAL_ERROR, or the failure class of the last attempt). When there is no result row: "running" if it matches the project's valid `active_run_id`, otherwise "interrupted" |
 | DES-DB-016 | design_documents | id, deliverable_id, agent_run_id, created_at | Regeneration adds a new row (history is kept). `deliverables.current_design_document_id` is the current one |
@@ -190,7 +190,7 @@ Limitation: the application and Flyway use the same DB user, whose privileges co
 9. Validate the response and record every attempt in `agent_run_attempts`.
 
 **C. Finish (one short transaction)**
-10. Lock the project row and check again that `active_run_id` is this run. If it is not (another run started after expiry), do not apply anything to business data, record `DISCARDED` and return 409 `RUN_DISCARDED`.
+10. Lock the project row and check again that `active_run_id` is this run and that its expiry has not passed (after the lock is obtained, with the same clock as at the start). If `active_run_id` differs (another run started after expiry) or the run has expired (even if no other run started), do not apply anything to business data, record `DISCARDED` and return 409 `RUN_DISCARDED`. Clear the mark if it is still this run's. After expiry, requirements can be changed and submitted again, so an outdated result could be saved or a document under review could change.
 11. On success, save the result and record `SUCCEEDED`; otherwise record `FAILED` or `REJECTED_LIMIT` without saving business data (REQ-012). In every case, clear `active_run_id`.
 
 While a run is active, requirement changes, candidate adoption and submission in the same project are refused with 409 `RUN_IN_PROGRESS`. This prevents saving an analysis based on outdated text and prevents the design document from changing after review has started.
@@ -418,3 +418,4 @@ Among the scope reduction proposals, dropping the `en` message file was not adop
 | v1.1 | 2026-12-23 | Reflected the S1 detail design: added the `auth` package to 2.1 and the 405, 415 and 500 error codes to section 8 (approved on the Korean version) | owner (insectwood) |
 | v1.2 | 2026-12-24 | Reflected the S2 detail design: added the `common` package to 2.1 and 2.3 (it refers to no other domain package) (approved on the Korean version) | owner (insectwood) |
 | v1.3 | 2026-12-24 | Reflected the S4 detail design: added the `logging` package to 2.1 and 2.3, added INVALID_RESPONSE to the failure table of DES-FLW-001, added `reason_code` to DES-DB-015, replaced the attempt index in 5.3 with the unique constraint, moved the schema finalization in chapter 7 to S5 and S7, and reworded the fake responses in NFR-005 (approved on the Korean version) | owner (insectwood) |
+| v1.4 | 2026-12-24 | Reflected the checks made before implementing S4-2: item 10 of DES-FLW-001 also discards an expired run, and DES-DB-013 describes `purpose` (approved on the Korean version) | owner (insectwood) |
