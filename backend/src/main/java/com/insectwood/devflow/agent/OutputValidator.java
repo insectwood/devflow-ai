@@ -50,6 +50,9 @@ class OutputValidator {
         if (node.isMissingNode()) {
             return Result.invalid(List.of("$: not a JSON value"));
         }
+        if (!isStorable(node)) {
+            return Result.invalid(List.of("$: contains a NUL or an unpaired surrogate character"));
+        }
         List<Error> errors = schemas.getSchema(schema, InputFormat.JSON).validate(node);
         if (!errors.isEmpty()) {
             return Result.invalid(errors.stream().map(OutputValidator::describe).toList());
@@ -59,6 +62,23 @@ class OutputValidator {
         } catch (JacksonException e) {
             return Result.invalid(List.of("$: does not fit the expected types"));
         }
+    }
+
+    /** The database cannot store U+0000 or half of a surrogate pair. */
+    private static boolean isStorable(JsonNode node) {
+        if (node.isString()) {
+            return isStorable(node.asString());
+        }
+        if (node.isObject() && !node.propertyNames().stream().allMatch(OutputValidator::isStorable)) {
+            return false;
+        }
+        return node.valueStream().allMatch(OutputValidator::isStorable);
+    }
+
+    private static boolean isStorable(String text) {
+        // A paired surrogate is one code point outside the surrogate range
+        return text.codePoints()
+                .noneMatch(c -> c == 0 || (c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE));
     }
 
     private static String describe(Error error) {

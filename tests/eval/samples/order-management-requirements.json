@@ -1,0 +1,155 @@
+{
+  "description": "Fictional requirements of a fictional order management system renewal (受発注システム刷新). Index 0 becomes REQ-001.",
+  "requirements": [
+    {
+      "title": "受注登録",
+      "category": "FUNCTIONAL",
+      "original_text": "営業担当者は、取引先から受けた注文の取引先、商品、数量、希望納期を画面から登録できること。"
+    },
+    {
+      "title": "受注番号の採番",
+      "category": "FUNCTIONAL",
+      "original_text": "受注を登録すると、受注番号が自動で付与されること。受注番号は他の受注と重複しないこと。"
+    },
+    {
+      "title": "与信限度額の確認",
+      "category": "FUNCTIONAL",
+      "original_text": "受注登録時に、取引先の未回収額と受注金額の合計が与信限度額を超える場合は、受注を登録できないこと。"
+    },
+    {
+      "title": "限度額超過の受注",
+      "category": "FUNCTIONAL",
+      "original_text": "与信限度額を超える受注は、営業課長の承認を得れば登録できること。"
+    },
+    {
+      "title": "在庫照会",
+      "category": "FUNCTIONAL",
+      "original_text": "営業担当者は、受注登録の画面で商品ごとの現在の在庫数を確認できること。"
+    },
+    {
+      "title": "受注の変更",
+      "category": "FUNCTIONAL",
+      "original_text": "出荷指示の前であれば、営業担当者は受注の数量と希望納期を変更できること。"
+    },
+    {
+      "title": "受注の取消",
+      "category": "FUNCTIONAL",
+      "original_text": "出荷指示の前であれば、営業担当者は受注を取り消せること。取り消した受注は一覧で区別できること。"
+    },
+    {
+      "title": "納期回答",
+      "category": "FUNCTIONAL",
+      "original_text": "営業担当者は、取引先にできるだけ早く納期を回答できること。"
+    },
+    {
+      "title": "出荷指示",
+      "category": "FUNCTIONAL",
+      "original_text": "当日の17時までに登録された受注は、当日中に出荷指示を作成すること。"
+    },
+    {
+      "title": "受注一覧と検索",
+      "category": "FUNCTIONAL",
+      "original_text": "受注を取引先、受注日、状態で検索し、一覧で表示できること。"
+    },
+    {
+      "title": "注文請書の発行",
+      "category": "FUNCTIONAL",
+      "original_text": "登録した受注の注文請書をPDFで出力できること。"
+    },
+    {
+      "title": "発注登録",
+      "category": "FUNCTIONAL",
+      "original_text": "購買担当者は、仕入先、商品、数量、入荷予定日を指定して発注を登録できること。"
+    },
+    {
+      "title": "発注案の自動作成",
+      "category": "FUNCTIONAL",
+      "original_text": "在庫が少なくなった商品については、発注案が自動で作成されること。"
+    },
+    {
+      "title": "仕入先の管理",
+      "category": "FUNCTIONAL",
+      "original_text": "購買担当者は、仕入先の名称、所在地、支払条件を登録および変更できること。"
+    },
+    {
+      "title": "取引先の管理",
+      "category": "FUNCTIONAL",
+      "original_text": "営業担当者は、取引先の名称、所在地、締め日、与信限度額を登録および変更できること。"
+    },
+    {
+      "title": "商品の管理",
+      "category": "FUNCTIONAL",
+      "original_text": "商品コード、商品名、単位、標準単価を登録および変更できること。"
+    },
+    {
+      "title": "入荷登録",
+      "category": "FUNCTIONAL",
+      "original_text": "倉庫担当者は、発注に対する入荷数量を登録できること。"
+    },
+    {
+      "title": "検品",
+      "category": "FUNCTIONAL",
+      "original_text": "入荷した数量が発注数量と異なる場合は、差異を記録できること。"
+    },
+    {
+      "title": "請求書の作成",
+      "category": "FUNCTIONAL",
+      "original_text": "取引先ごとの締め日に、出荷した受注をまとめた請求書を作成できること。"
+    },
+    {
+      "title": "入金消込",
+      "category": "FUNCTIONAL",
+      "original_text": "経理担当者は、入金を請求書に対応づけて消し込めること。"
+    },
+    {
+      "title": "取引先別単価",
+      "category": "FUNCTIONAL",
+      "original_text": "取引先ごとに商品の販売単価を設定でき、受注登録時にはその単価が初期表示されること。"
+    },
+    {
+      "title": "値引き",
+      "category": "FUNCTIONAL",
+      "original_text": "営業担当者は、受注の明細ごとに値引率を自由に設定できること。"
+    },
+    {
+      "title": "値引きの承認",
+      "category": "FUNCTIONAL",
+      "original_text": "値引率が10%を超える明細を含む受注は、営業課長の承認があるまで確定できないこと。"
+    },
+    {
+      "title": "出荷指示の締め時刻",
+      "category": "FUNCTIONAL",
+      "original_text": "出荷指示の締め時刻は15時とし、15時より後に登録された受注は翌営業日の出荷指示とすること。"
+    },
+    {
+      "title": "画面の応答",
+      "category": "NON_FUNCTIONAL",
+      "original_text": "利用者がストレスを感じないよう、画面は快適な速度で表示されること。"
+    },
+    {
+      "title": "稼働時間",
+      "category": "NON_FUNCTIONAL",
+      "original_text": "システムは24時間365日、停止せずに利用できること。"
+    },
+    {
+      "title": "バックアップ",
+      "category": "NON_FUNCTIONAL",
+      "original_text": "毎日午前2時から4時まではシステムを停止し、データのバックアップを取得すること。"
+    },
+    {
+      "title": "利用権限",
+      "category": "NON_FUNCTIONAL",
+      "original_text": "利用者の役割に応じて、必要な操作のみを許可すること。"
+    },
+    {
+      "title": "操作履歴",
+      "category": "NON_FUNCTIONAL",
+      "original_text": "受注と発注の登録、変更、取消の操作履歴を一定期間保存すること。"
+    },
+    {
+      "title": "データ移行",
+      "category": "NON_FUNCTIONAL",
+      "original_text": "現行システムの受注データと取引先データを新システムへ移行すること。"
+    }
+  ]
+}

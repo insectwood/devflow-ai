@@ -3,18 +3,20 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { errorMessages, isUnauthenticated } from '../api/errors'
 import { getProject, type ProjectDetail } from '../api/projects'
 import { createRequirement, listRequirements, type Requirement } from '../api/requirements'
+import AnalysisSection from '../components/AnalysisSection'
 import ErrorList from '../components/ErrorList'
 import RequirementForm from '../components/RequirementForm'
 import RequirementItem from '../components/RequirementItem'
 import { useAction } from '../components/useAction'
 import { t } from '../messages'
 
-/** DES-SCR-004: requirements (the AI analysis part arrives in S5). */
+/** DES-SCR-004: requirements and their AI analysis. */
 export default function RequirementPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const [data, setData] = useState<{ project: ProjectDetail; requirements: Requirement[] }>()
   const [loadErrors, setLoadErrors] = useState<string[]>([])
+  const [analyzing, setAnalyzing] = useState(false)
   const { busy, errors, run } = useAction()
 
   const load = useCallback(
@@ -41,10 +43,12 @@ export default function RequirementPage() {
   }, [load])
 
   // The server makes the final decision; this only disables what it would refuse.
-  const canChange =
+  const editable =
     !!data &&
     data.project.my_roles.includes('PM') &&
     data.project.phases.some((phase) => phase.type === 'REQUIREMENTS' && phase.status === 'DRAFT')
+  // Nothing can be changed while an analysis is running
+  const canChange = editable && !analyzing
 
   return (
     <main>
@@ -63,6 +67,15 @@ export default function RequirementPage() {
           {data.requirements.map((requirement) => (
             <RequirementItem key={requirement.id} requirement={requirement} canChange={canChange} onChanged={load} />
           ))}
+          <AnalysisSection
+            key={id}
+            projectId={id}
+            requirements={data.requirements}
+            canChange={editable}
+            running={analyzing}
+            onRunningChange={setAnalyzing}
+            onChanged={load}
+          />
           <h2>{t('requirement.create_title')}</h2>
           <ErrorList errors={errors} />
           <RequirementForm

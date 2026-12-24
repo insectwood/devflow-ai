@@ -18,6 +18,9 @@ interface RequirementRepository extends JpaRepository<Requirement, UUID> {
 
     List<Requirement> findByProjectIdAndDeletedAtIsNull(UUID projectId);
 
+    /** Includes deleted rows, for the numbers that old analysis results refer to. */
+    List<Requirement> findByProjectId(UUID projectId);
+
     Optional<Requirement> findByIdAndProjectIdAndDeletedAtIsNull(UUID id, UUID projectId);
 
     long countByProjectIdAndDeletedAtIsNull(UUID projectId);
