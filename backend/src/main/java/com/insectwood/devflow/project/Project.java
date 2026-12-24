@@ -11,7 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** DES-DB-002. The active-run columns are mapped when S4 uses them. */
+/** DES-DB-002. */
 @Entity
 @Table(name = "projects")
 public class Project {
@@ -31,6 +31,13 @@ public class Project {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    // Written only by the queries of ProjectRepository, never by saving the entity
+    @Column(name = "active_run_id", insertable = false, updatable = false)
+    private UUID activeRunId;
+
+    @Column(name = "active_run_expires_at", insertable = false, updatable = false)
+    private Instant activeRunExpiresAt;
 
     protected Project() {
     }

@@ -67,6 +67,15 @@ public class ProjectAccess {
     }
 
     /**
+     * Locks the project row without a role check, for the system's own writes such as the end of an AI
+     * run, which the requester may have lost the role to start by then.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lock(UUID projectId) {
+        projects.lockById(projectId).orElseThrow(() -> new ProjectException(Reason.NOT_FOUND));
+    }
+
+    /**
      * Locks the project row and checks the PM role again, because it may have been removed while
      * waiting for the lock. Every change to a project starts here.
      */

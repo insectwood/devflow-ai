@@ -2,6 +2,7 @@ package com.insectwood.devflow.web;
 
 import java.util.UUID;
 
+import com.insectwood.devflow.audit.AgentRunQueryService;
 import com.insectwood.devflow.project.ProjectAccess;
 import com.insectwood.devflow.requirement.RequirementService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,15 +22,20 @@ class ProjectAccessInterceptor implements HandlerInterceptor {
 
     static final String PROJECT_PATTERN = "/api/projects/{projectId}/{*rest}";
     static final String REQUIREMENT_PATTERN = "/api/requirements/{requirementId}/{*rest}";
+    static final String AGENT_RUN_PATTERN = "/api/agent-runs/{runId}/{*rest}";
 
     private static final PathPattern PROJECT_PATH = PathPatternParser.defaultInstance.parse(PROJECT_PATTERN);
     private static final PathPattern REQUIREMENT_PATH =
             PathPatternParser.defaultInstance.parse(REQUIREMENT_PATTERN);
+    private static final PathPattern AGENT_RUN_PATH = PathPatternParser.defaultInstance.parse(AGENT_RUN_PATTERN);
 
     private final ProjectAccess access;
     private final RequirementService requirements;
 
-    ProjectAccessInterceptor(ProjectAccess access, RequirementService requirements) {
+    private final AgentRunQueryService agentRuns;
+
+    ProjectAccessInterceptor(ProjectAccess access, RequirementService requirements, AgentRunQueryService agentRuns) {
+        this.agentRuns = agentRuns;
         this.access = access;
         this.requirements = requirements;
     }
@@ -41,6 +47,12 @@ class ProjectAccessInterceptor implements HandlerInterceptor {
         var project = PROJECT_PATH.matchAndExtract(path);
         if (project != null) {
             access.checkRequest(project.getUriVariables().get("projectId"), userId, request.getMethod());
+            return true;
+        }
+        var agentRun = AGENT_RUN_PATH.matchAndExtract(path);
+        if (agentRun != null) {
+            access.checkRequest(agentRuns.findProjectId(agentRun.getUriVariables().get("runId")),
+                    userId, request.getMethod());
             return true;
         }
         var requirement = REQUIREMENT_PATH.matchAndExtract(path);

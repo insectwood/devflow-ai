@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.insectwood.devflow.agent.AgentException;
 import com.insectwood.devflow.auth.InvalidSignupException;
 import com.insectwood.devflow.auth.LoginFailedException;
 import com.insectwood.devflow.auth.LoginIdTakenException;
@@ -59,6 +60,20 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         };
         return ResponseEntity.status(status)
                 .body(ErrorResponse.of(code, "error." + code.toLowerCase(Locale.ROOT)));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> agent(AgentException e) {
+        String code = e.getCode().name();
+        HttpStatus status = switch (e.getCode()) {
+            case INPUT_TOO_LARGE -> HttpStatus.BAD_REQUEST;
+            case GATE_NOT_PASSED, RUN_DISCARDED -> HttpStatus.CONFLICT;
+            case LIMIT_EXCEEDED -> HttpStatus.TOO_MANY_REQUESTS;
+            case AGENT_FAILED -> HttpStatus.BAD_GATEWAY;
+            case LLM_NOT_CONFIGURED -> HttpStatus.SERVICE_UNAVAILABLE;
+        };
+        return ResponseEntity.status(status)
+                .body(new ErrorResponse(code, "error." + code.toLowerCase(Locale.ROOT), e.getDetails()));
     }
 
     @ExceptionHandler

@@ -61,6 +61,9 @@ export default function ProjectPage() {
           <p>
             <Link to={`/projects/${id}/requirements`}>{t('requirement.page_title')}</Link>
           </p>
+          <p>
+            <Link to={`/projects/${id}/agent-runs`}>{t('run.page_title')}</Link>
+          </p>
           <h2>{t('project.edit_title')}</h2>
           <ErrorList errors={errors} />
           {saved && <p role="status">{t('project.saved')}</p>}
