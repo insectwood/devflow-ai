@@ -7,8 +7,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import com.insectwood.devflow.common.InvalidFieldsException;
 import com.insectwood.devflow.common.TextRules;
@@ -21,6 +23,7 @@ import com.insectwood.devflow.project.ProjectException.Reason;
 import com.insectwood.devflow.project.ProjectService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** DES-API-016 to 019 (REQ-004). */
@@ -67,6 +70,42 @@ public class RequirementService {
     @Transactional(readOnly = true)
     public List<Item> list(UUID projectId, UUID userId) {
         access.requireMember(projectId, userId);
+        return read(projectId);
+    }
+
+    /**
+     * The requirements in number order, for a module that has already checked the access. Like the two
+     * changes below, only inside the caller's transaction.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Item> current(UUID projectId) {
+        return read(projectId);
+    }
+
+    /** The numbers of every requirement ever registered, deleted ones included. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Map<UUID, String> codes(UUID projectId) {
+        return requirements.findByProjectId(projectId).stream()
+                .collect(Collectors.toMap(Requirement::getId, Requirement::getCode));
+    }
+
+    /** After an analysis (DES-FLW-002). Call only while holding the project lock. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void markAnalyzed(UUID projectId, List<UUID> requirementIds) {
+        requirements.findByProjectIdAndDeletedAtIsNull(projectId).stream()
+                .filter(requirement -> requirementIds.contains(requirement.getId()))
+                .forEach(Requirement::markAnalyzed);
+    }
+
+    /** Adoption of candidates (REQ-006). Call only while holding the project lock. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void replaceAcceptanceConditions(UUID projectId, Map<UUID, List<String>> conditions) {
+        requirements.findByProjectIdAndDeletedAtIsNull(projectId).stream()
+                .filter(requirement -> conditions.containsKey(requirement.getId()))
+                .forEach(requirement -> requirement.adopt(conditions.get(requirement.getId())));
+    }
+
+    private List<Item> read(UUID projectId) {
         return requirements.findByProjectIdAndDeletedAtIsNull(projectId).stream()
                 // Shorter codes first, so that REQ-1000 follows REQ-999
                 .sorted(Comparator.<Requirement>comparingInt(r -> r.getCode().length())

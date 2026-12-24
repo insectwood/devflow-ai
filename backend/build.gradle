@@ -60,6 +60,13 @@ tasks.register('liveTest', Test) {
         includeTags 'live'
     }
     outputs.upToDateWhen { false }
+    // For comparing measurements only (TC-070); the application settings are not changed
+    [effort: 'app.llm.effort', callTimeout: 'app.llm.call-timeout', runTimeout: 'app.llm.run-timeout'].each {
+        option, setting ->
+            if (project.hasProperty(option)) {
+                systemProperty setting, project.property(option)
+            }
+    }
     testLogging {
         showStandardStreams = true
         events 'passed', 'failed'

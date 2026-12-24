@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import com.insectwood.devflow.agent.AgentException;
+import com.insectwood.devflow.agent.analysis.AnalysisException;
 import com.insectwood.devflow.auth.InvalidSignupException;
 import com.insectwood.devflow.auth.LoginFailedException;
 import com.insectwood.devflow.auth.LoginIdTakenException;
@@ -74,6 +75,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         };
         return ResponseEntity.status(status)
                 .body(new ErrorResponse(code, "error." + code.toLowerCase(Locale.ROOT), e.getDetails()));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> analysis(AnalysisException e) {
+        String code = e.getReason().name();
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.of(code, "error." + code.toLowerCase(Locale.ROOT)));
     }
 
     @ExceptionHandler

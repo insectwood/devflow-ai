@@ -19,4 +19,12 @@ interface AgentRunRepository extends Repository<AgentRun, UUID> {
     Optional<UUID> findProjectId(UUID id);
 
     List<AgentRun> findByProjectIdOrderByStartedAtDescIdDesc(UUID projectId);
+
+    @Query("""
+            SELECT r FROM AgentRun r, AgentRunResult res
+            WHERE res.agentRunId = r.id AND res.status = com.insectwood.devflow.audit.RunStatus.SUCCEEDED
+              AND r.projectId = :projectId AND r.purpose = :purpose
+            ORDER BY r.startedAt DESC, r.id DESC
+            """)
+    List<AgentRun> findSucceeded(UUID projectId, String purpose);
 }

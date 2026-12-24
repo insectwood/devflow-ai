@@ -1,8 +1,8 @@
 # Basic Design Document (DevFlow AI)
 
 - Document ID: 02-basic-design
-- Version: v1.4
-- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24)
+- Version: v1.5
+- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25)
 - Parent document: 01-requirements v1.0 (approved)
 - Related ADRs: ADR-0001 (theme), ADR-0002 (LLM access), ADR-0003 (workflow engine), ADR-0004 (tech stack)
 
@@ -144,8 +144,8 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 | DES-DB-005 | approval_route_steps | route_id, step_no, required_role(PM/PMO/CUSTOMER) | PK(route_id,step_no), CHECK(step_no 1..3). 1 to 3 steps per route, numbered consecutively from 1 (checked in the service). The same role may repeat |
 | DES-DB-006 | approval_route_changes | id, route_id, changed_by, before_steps(jsonb), after_steps(jsonb), created_at | **Append-only**. Route change history (REQ-014) |
 | DES-DB-007 | requirements | id, project_id, code (REQ-001 format), title, category(FUNCTIONAL/NON_FUNCTIONAL), original_text, acceptance_conditions, status(DRAFT/ANALYZED/APPROVED), deleted_at | unique(project_id, code). Logical deletion. Only the 3 statuses of REQ-004; locking during review is judged by the deliverable status |
-| DES-DB-008 | analysis_findings | id, agent_run_id, kind(MISSING/AMBIGUOUS/CONTRADICTION), severity(INFO/WARN/ERROR), description, requirement_codes(text[]) | Zero or more targets. An empty array means "the whole project" (a requirement is missing altogether); a contradiction can name two or more. Read-only |
-| DES-DB-009 | acceptance_candidates | id, agent_run_id, requirement_id, text, adopted(bool) | `adopted` shows whether it is currently adopted (working data, so it can change) |
+| DES-DB-008 | analysis_findings | id, agent_run_id, seq, kind(MISSING/AMBIGUOUS/CONTRADICTION), severity(INFO/WARN/ERROR), description, requirement_codes(text[]) | `seq` is the order of the AI answer. Zero or more targets. An empty array means "the whole project" (a requirement is missing altogether); a contradiction can name two or more. Read-only |
+| DES-DB-009 | acceptance_candidates | id, agent_run_id, seq, requirement_id, text | Whether a candidate is adopted is not stored: it is adopted when the requirement's current `acceptance_conditions` contain the same text. `seq` is the order of the AI answer. Read-only |
 | DES-DB-010 | deliverables | id, project_id, type(REQUIREMENTS/BASIC_DESIGN), status(DRAFT/IN_REVIEW/APPROVED), round_no, current_step, current_design_document_id (nullable), row_version | **unique(project_id, type)** (one per phase, created with the project). row_version is used to detect that the state differs from what the screen showed |
 | DES-DB-011 | deliverable_snapshot_items | id, deliverable_id, round_no, requirement_id, title, category, original_text, acceptance_conditions | **Append-only**. Content of the requirements deliverable at submission. unique(deliverable_id, round_no, requirement_id) |
 | DES-DB-012 | approval_records | id, deliverable_id, round_no, design_document_id (nullable), step_no (nullable), role (nullable), actor_id, action(SUBMIT/APPROVE/REJECT), comment, created_at | **Append-only**. For SUBMIT, step_no and role are null. For the basic design, the target design document ID is always recorded |
@@ -180,7 +180,7 @@ Limitation: the application and Flyway use the same DB user, whose privileges co
 4. Set `active_run_id` and its expiry (whole-run limit + 60 seconds). Even if the application dies midway, a new run is possible after expiry.
 
 **B. Call (outside any transaction, at most 3 attempts = 1 initial + 2 retries)**
-5. Build the prompt: `prompts/` template + input (+ validation errors on a retry). Text written by users (original text, additional instructions, rejection comments) goes inside delimiters as data, with an explicit statement that instructions inside it do not change the output format or rules. The output language is Japanese.
+5. Build the prompt: `backend/src/main/resources/prompts/` template + input (+ validation errors on a retry). Text written by users (original text, additional instructions, rejection comments) goes inside delimiters as data, with an explicit statement that instructions inside it do not change the output format or rules. The output language is Japanese. `prompts/` at the repository root holds the role prompts given to the AI during development; the prompts the application uses at run time are backend resources.
 6. Check the limits (NFR-003) against the **complete prompt**, immediately before every attempt.
    - Per-call cap: a character limit for input and `max_tokens` for output (both configurable). The character limit is set in S4 by measuring the tokens-per-character ratio on the samples, and the basis is recorded. Oversized input returns 400 `INPUT_TOO_LARGE` (kept separate from 429 because waiting does not solve it).
    - Per-project daily call cap: counted from `agent_run_attempts`; a retry counts as one call. A "day" is in `Asia/Tokyo`. Exceeding it returns 429 `LIMIT_EXCEEDED`. Only one run per project executes at a time, so the count stays consistent. An attempt during which the application dies is not counted (limitation).
@@ -210,6 +210,7 @@ While a run is active, requirement changes, candidate adoption and submission in
 - Validation: each finding has `kind`, `severity`, a description and zero or more target codes. Each requirement needs at least one acceptance criteria candidate, and at least one entry in `checked_perspectives` is required.
 - On success, every requirement becomes ANALYZED. Results accumulate per run and form the history.
 - Adoption (API-023): **only candidates from the most recent successful run** can be adopted. The request holds the selected candidates per requirement and **replaces** `acceptance_conditions` with them. Repeating the same request gives the same result, and leaving a candidate out cancels its adoption.
+- Candidates of a requirement edited after the analysis (one that is not ANALYZED) cannot be adopted, so that candidates made from the old text never become criteria of the new one (409 `REQUIREMENT_NOT_ANALYZED`).
 - Editing the original text, title or category returns that requirement to DRAFT and clears its `acceptance_conditions`, so that it cannot be submitted with outdated criteria. Acceptance criteria of unedited requirements are kept across re-analysis.
 
 ### DES-FLW-003 Requesting approval (submission)
@@ -276,7 +277,7 @@ Submit, approve and reject requests carry the `row_version` the screen read. Aft
 
 ## 7. Agent input/output contracts (summary)
 JSON schemas live in `backend/src/main/resources/schemas/` and are finalized in S5 (analysis) and S7 (design). The validation library is recorded in ADR-0002.
-- Analysis output: `findings[{requirement_codes[], kind, severity, description}]`, `acceptance_candidates[{requirement_code, text}]`, `checked_perspectives[]`
+- Analysis output (`requirement-analysis.schema.json`): `findings[{requirement_codes[], kind, severity, description}]` (at most 60, description up to 500 characters), `acceptance_candidates[{requirement_code, text}]` (1 to 150, up to 300 characters), `checked_perspectives[]` (1 to 10, up to 100 characters). Strings of whitespace only are rejected. An answer containing NUL or an unpaired surrogate cannot be stored and counts as a schema violation.
 - Design output: `items[{type, title, body, requirement_codes[]}]` (codes are assigned by the server)
 - Common: fields not in the schema are rejected, and string lengths are capped. The UI escapes LLM text (React default, `dangerouslySetInnerHTML` prohibited).
 - Output language: Japanese.
@@ -299,6 +300,9 @@ JSON schemas live in `backend/src/main/resources/schemas/` and are finalized in 
 | Segregation-of-duties violation | 409 | SEGREGATION_OF_DUTIES | Same person as the previous step's approver |
 | Concurrent change | 409 | CONCURRENT_UPDATE | |
 | AI run in progress | 409 | RUN_IN_PROGRESS | |
+| No requirements to analyze | 409 | NO_REQUIREMENTS | |
+| Adoption from a result that is not the latest analysis | 409 | ANALYSIS_NOT_LATEST | |
+| Adoption for a requirement changed after the analysis | 409 | REQUIREMENT_NOT_ANALYZED | |
 | Result of an expired run | 409 | RUN_DISCARDED | Run log ID |
 | Prompt exceeds the per-call cap | 400 | INPUT_TOO_LARGE | Limit value |
 | Daily call cap exceeded | 429 | LIMIT_EXCEEDED | Limit value |
@@ -419,3 +423,4 @@ Among the scope reduction proposals, dropping the `en` message file was not adop
 | v1.2 | 2026-12-24 | Reflected the S2 detail design: added the `common` package to 2.1 and 2.3 (it refers to no other domain package) (approved on the Korean version) | owner (insectwood) |
 | v1.3 | 2026-12-24 | Reflected the S4 detail design: added the `logging` package to 2.1 and 2.3, added INVALID_RESPONSE to the failure table of DES-FLW-001, added `reason_code` to DES-DB-015, replaced the attempt index in 5.3 with the unique constraint, moved the schema finalization in chapter 7 to S5 and S7, and reworded the fake responses in NFR-005 (approved on the Korean version) | owner (insectwood) |
 | v1.4 | 2026-12-24 | Reflected the checks made before implementing S4-2: item 10 of DES-FLW-001 also discards an expired run, and DES-DB-013 describes `purpose` (approved on the Korean version) | owner (insectwood) |
+| v1.5 | 2026-12-25 | Reflected the S5 detailed design: added `seq` to DES-DB-008 and 009, removed `adopted` from DES-DB-009 (derived from the acceptance criteria of the requirement), added to DES-FLW-002 the refusal of adoption for a requirement changed after the analysis, finalized the analysis schema in section 7, added NO_REQUIREMENTS, ANALYSIS_NOT_LATEST and REQUIREMENT_NOT_ANALYZED to section 8, and stated in DES-FLW-001 where run-time prompts live (approved on the Korean version) | owner (insectwood) |

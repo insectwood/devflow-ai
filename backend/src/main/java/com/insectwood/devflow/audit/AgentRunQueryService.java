@@ -42,6 +42,11 @@ public class AgentRunQueryService {
             boolean outputHidden) {
     }
 
+    /** A run that saved its result, with the validated answer. */
+    public record SucceededRun(UUID runId, String requestedByName, String model, Instant finishedAt,
+            String outputJson) {
+    }
+
     private final AgentRunRepository runs;
     private final AgentRunAttemptRepository attempts;
     private final AgentRunResultRepository results;
@@ -70,6 +75,30 @@ public class AgentRunQueryService {
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    /** Newest started first. The caller has checked the access to the project. */
+    @Transactional(readOnly = true)
+    public List<SucceededRun> listSucceeded(UUID projectId, String purpose) {
+        List<AgentRun> found = runs.findSucceeded(projectId, purpose);
+        Map<UUID, AgentRunResult> byRun = results.findByAgentRunIdIn(found.stream().map(AgentRun::getId).toList())
+                .stream().collect(Collectors.toMap(AgentRunResult::getAgentRunId, Function.identity()));
+        Map<UUID, String> names = users.displayNames(found.stream().map(AgentRun::getRequestedBy).toList());
+        return found.stream().map(run -> {
+            AgentRunResult result = byRun.get(run.getId());
+            return new SucceededRun(run.getId(), names.get(run.getRequestedBy()), run.getModel(),
+                    result.getFinishedAt(), result.getOutputJson());
+        }).toList();
+    }
+
+    /** The project of a run of this purpose that succeeded, empty for any other run or ID. */
+    @Transactional(readOnly = true)
+    public Optional<UUID> findSucceededProjectId(UUID runId, String purpose) {
+        return runs.findById(runId)
+                .filter(run -> run.getPurpose().equals(purpose))
+                .filter(run -> results.findByAgentRunIdIn(List.of(runId)).stream()
+                        .anyMatch(result -> result.getStatus() == RunStatus.SUCCEEDED))
+                .flatMap(run -> runs.findProjectId(runId));
     }
 
     /** Newest first. */
