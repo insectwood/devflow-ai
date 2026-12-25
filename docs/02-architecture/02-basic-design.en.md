@@ -1,8 +1,8 @@
 # Basic Design Document (DevFlow AI)
 
 - Document ID: 02-basic-design
-- Version: v1.5
-- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25)
+- Version: v1.6
+- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25; v1.6 change approved 2026-12-26)
 - Parent document: 01-requirements v1.0 (approved)
 - Related ADRs: ADR-0001 (theme), ADR-0002 (LLM access), ADR-0003 (workflow engine), ADR-0004 (tech stack)
 
@@ -76,6 +76,7 @@ Common: buttons the user has no permission for are disabled, not hidden. The ser
 - State-changing requests (POST/PUT/DELETE) require a CSRF token header (FLW-006). The exceptions are signup and login, which are protected by SameSite=Strict and by accepting only the JSON content type.
 - **Access control**: endpoints that take only an ID (such as `/requirements/{id}`) must resolve the resource's `project_id` and check membership and role. This check lives in one shared service (`ProjectAccess`), not in each controller.
 - Non-members get 404 so that the project's existence stays hidden; members without the required role get 403.
+- **Access rule for ID URLs**: reading needs membership, anything else needs PM. The only two exceptions are `POST /deliverables/{id}/approve` and `/reject` (API-027, 028): any role other than VIEWER may send them, and the role of the current step is checked after the project row is locked.
 - Error responses are `{code, message_key, details?}` (§8). In the MVP, lists are returned in full without paging.
 - Request and response fields are defined as DTOs in each slice's PR, and the OpenAPI document is generated from code. This document fixes the endpoints, roles and success codes. One ID is one endpoint.
 - "Member" in the Allowed column is any user who belongs to the project regardless of role, including Viewer.
@@ -148,7 +149,7 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 | DES-DB-009 | acceptance_candidates | id, agent_run_id, seq, requirement_id, text | Whether a candidate is adopted is not stored: it is adopted when the requirement's current `acceptance_conditions` contain the same text. `seq` is the order of the AI answer. Read-only |
 | DES-DB-010 | deliverables | id, project_id, type(REQUIREMENTS/BASIC_DESIGN), status(DRAFT/IN_REVIEW/APPROVED), round_no, current_step, current_design_document_id (nullable), row_version | **unique(project_id, type)** (one per phase, created with the project). row_version is used to detect that the state differs from what the screen showed |
 | DES-DB-011 | deliverable_snapshot_items | id, deliverable_id, round_no, requirement_id, title, category, original_text, acceptance_conditions | **Append-only**. Content of the requirements deliverable at submission. unique(deliverable_id, round_no, requirement_id) |
-| DES-DB-012 | approval_records | id, deliverable_id, round_no, design_document_id (nullable), step_no (nullable), role (nullable), actor_id, action(SUBMIT/APPROVE/REJECT), comment, created_at | **Append-only**. For SUBMIT, step_no and role are null. For the basic design, the target design document ID is always recorded |
+| DES-DB-012 | approval_records | id, deliverable_id, round_no, design_document_id (nullable), step_no (nullable), role (nullable), actor_id, action(SUBMIT/APPROVE/REJECT), comment, created_at | **Append-only**. For SUBMIT, step_no and role are null. For the basic design, the target design document ID is always recorded. UNIQUE NULLS NOT DISTINCT(deliverable_id, round_no, step_no) |
 | DES-DB-013 | agent_runs | id, project_id, agent_type, purpose, requested_by, model, input_summary, started_at | **Append-only**. Recorded before the gate and limit checks. `purpose` is a short code chosen by the agent (for example REQUIREMENT_ANALYSIS, up to 50 characters); the screen replaces codes it knows with display text |
 | DES-DB-014 | agent_run_attempts | id, agent_run_id, attempt_no, failure_class(null = success), validation_message, input_tokens, output_tokens, started_at, finished_at | **Append-only**. unique(agent_run_id, attempt_no) |
 | DES-DB-015 | agent_run_results | id, agent_run_id(unique), status(SUCCEEDED/FAILED/REJECTED_GATE/REJECTED_LIMIT/DISCARDED), reason_code(nullable), output_json, total_input_tokens, total_output_tokens, finished_at | **Append-only**. `reason_code` is why the run failed or was rejected (GATE_NOT_PASSED, INPUT_TOO_LARGE, LIMIT_EXCEEDED, TIME_LIMIT, INTERNAL_ERROR, or the failure class of the last attempt). When there is no result row: "running" if it matches the project's valid `active_run_id`, otherwise "interrupted" |
@@ -158,8 +159,9 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 
 ### 5.3 Foreign keys and indexes
 - All FKs are `ON DELETE RESTRICT`. The only deletion used is logical deletion (requirements).
-- Indexes: `project_members(user_id)`, `requirements(project_id)`, `agent_runs(project_id, started_at)`, `approval_records(deliverable_id, created_at)`, `design_items(design_document_id)`, `design_item_requirements(requirement_id)`.
+- Indexes: `project_members(user_id)`, `requirements(project_id)`, `agent_runs(project_id, started_at)`, `design_items(design_document_id)`, `design_item_requirements(requirement_id)`.
 - For `agent_run_attempts`, unique(agent_run_id, attempt_no) serves as the index.
+- For `approval_records`, UNIQUE NULLS NOT DISTINCT(deliverable_id, round_no, step_no) serves as the index of the history.
 - Measurement conditions for NFR-006 are in §9.
 
 ### 5.4 Append-only policy (NFR-002)
@@ -239,6 +241,7 @@ While a run is active, requirement changes, candidate adoption and submission in
 3. A approves step 1, B step 2, A (also CUSTOMER) step 3 -> passes (not consecutive).
 4. A approves step 1, B rejects at step 2, in the new round A approves step 1 and A tries step 2 -> 409 (judged within the new round).
 5. The route is PM -> PM (repeated role): the same person approves consecutively -> 409.
+6. In round 1, A approves step 1, then the deliverable is rejected; in round 2, C (PM) approves step 1 and A (also PMO) approves step 2 -> passes (the previous approver is looked up in the same round only).
 
 **Lock table (refusals during IN_REVIEW or APPROVED return 409 `DELIVERABLE_LOCKED`)**
 | Operation | During IN_REVIEW | After APPROVED |
@@ -293,12 +296,13 @@ JSON schemas live in `backend/src/main/resources/schemas/` and are finalized in 
 | Unsupported content type | 415 | UNSUPPORTED_MEDIA_TYPE | |
 | Gate violation | 409 | GATE_NOT_PASSED | `reason`, `remaining_steps[]` (REQ-009) |
 | Lock violation | 409 | DELIVERABLE_LOCKED / ROUTE_LOCKED | |
-| Submission conditions not met | 409 | SUBMIT_PRECONDITION_FAILED | List of missing conditions |
+| Submission conditions not met | 409 | SUBMIT_PRECONDITION_FAILED | List of missing conditions: `{"missing": [{"condition", "targets": []}]}` |
 | Too many requirements | 409 | REQUIREMENT_LIMIT | Limit value |
 | Duplicate (login_id, role already assigned) | 409 | LOGIN_ID_TAKEN / ROLE_ALREADY_ASSIGNED | |
 | Removing the last PM | 409 | LAST_PM | |
 | Segregation-of-duties violation | 409 | SEGREGATION_OF_DUTIES | Same person as the previous step's approver |
 | Concurrent change | 409 | CONCURRENT_UPDATE | |
+| Approving or rejecting a deliverable that is not in review | 409 | NOT_IN_REVIEW | |
 | AI run in progress | 409 | RUN_IN_PROGRESS | |
 | No requirements to analyze | 409 | NO_REQUIREMENTS | |
 | Adoption from a result that is not the latest analysis | 409 | ANALYSIS_NOT_LATEST | |
@@ -424,3 +428,4 @@ Among the scope reduction proposals, dropping the `en` message file was not adop
 | v1.3 | 2026-12-24 | Reflected the S4 detail design: added the `logging` package to 2.1 and 2.3, added INVALID_RESPONSE to the failure table of DES-FLW-001, added `reason_code` to DES-DB-015, replaced the attempt index in 5.3 with the unique constraint, moved the schema finalization in chapter 7 to S5 and S7, and reworded the fake responses in NFR-005 (approved on the Korean version) | owner (insectwood) |
 | v1.4 | 2026-12-24 | Reflected the checks made before implementing S4-2: item 10 of DES-FLW-001 also discards an expired run, and DES-DB-013 describes `purpose` (approved on the Korean version) | owner (insectwood) |
 | v1.5 | 2026-12-25 | Reflected the S5 detailed design: added `seq` to DES-DB-008 and 009, removed `adopted` from DES-DB-009 (derived from the acceptance criteria of the requirement), added to DES-FLW-002 the refusal of adoption for a requirement changed after the analysis, finalized the analysis schema in section 7, added NO_REQUIREMENTS, ANALYSIS_NOT_LATEST and REQUIREMENT_NOT_ANALYZED to section 8, and stated in DES-FLW-001 where run-time prompts live (approved on the Korean version) | owner (insectwood) |
+| v1.6 | 2026-12-26 | Reflected the S6 detailed design: added to 4.1 the exception to the access rule for the approve and reject URLs, to DES-DB-012 the unique constraint (which replaces the history index of 5.3), to DES-FLW-004 test case 6 of segregation of duties, and to section 8 NOT_IN_REVIEW and the details format of SUBMIT_PRECONDITION_FAILED (approved on the Korean version) | owner (insectwood) |
