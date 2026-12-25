@@ -15,7 +15,7 @@ The detail design (v1.0) was written by a separate Claude session, and the owner
 - Before writing code, presented the differences between the designs, points that work against their purpose, unclear points, the file list, a draft of the design prompt and the JSON schema. No new dependency.
 - Wrote the `agent.design` package, `DesignWorkflowService`, `V8__create_designs.sql`, DES-API-030·032·033, the design screens and the display of the design on the approval screen.
 - Wrote TC-087~099 as tests. 283 backend tests passed (including the existing 259). Frontend test, build and lint (Docker) passed.
-- TC-100 was only written as a live test and was **not run** (the owner runs it).
+- TC-100 was written as a live test. The implementation session did not run it; the owner ran it on 2026-12-26 and it passed (see below).
 - Changed existing tests to follow the design: the input cap of TC-045·068; TC-085 uses a generated design instead of an arbitrary ID (the requirements have to be approved, so the requirement status it checks is also APPROVED); the list of TC-028; the analysis prompt version text.
 - Broke the code on purpose to check (the owner asked for this)
   - TC-088: throwing while reading the input when the requirements are not approved made 2 tests fail (DELIVERABLE_LOCKED instead of GATE_NOT_PASSED). They passed after restoring.
@@ -35,9 +35,26 @@ The detail design (v1.0) was written by a separate Claude session, and the owner
   - 2 prompt rules: do not choose specific products or technologies that the requirements do not name; an item referred to by title in a body must be in the answer
 
 ## AI limitations and mistakes
-- **Design generation has not been checked with a real LLM.** The quality of the prompt, whether additional instructions and comments are really reflected, and the duration and cost are unknown until TC-100 is run.
+- The real LLM was checked by only one run of TC-100. The quality of the prompt was not evaluated repeatedly (S8), and whether additional instructions are reflected is not confirmed (the first generation had no uncovered requirement, so there was nothing to add as instructed).
+- There are 12 screen designs but only 4 API designs. **0 uncovered requirements does not mean the design is complete.**
 - TC-092 checks only the naming of the request tags and the wording of the common rule, not whether the model follows them.
 - The 2 prompt rules, 「要確認：」 and the limit of 40 items are only in the prompt and are not validated.
-- The effect of analysis prompt v0.2 has not been measured (compared with v0.1 in the S8 evaluation).
+- The effect of analysis prompt v0.2 was only seen in the number of candidates with notes in one run each of v0.1 and v0.2 (compared in the S8 evaluation).
 - During the screen check, compose was first started without `LLM_MODE=fake`. It was noticed before any AI call, and the volume was deleted and the stack started again.
 - The only automated test for the screen is the message key check (TC-013). The screen check covered the flows of PM, PMO and customer; the screen of a VIEWER was not looked at.
+
+## Follow-up: TC-100 run (2026-12-26)
+The owner ran it and it passed. It was run once with the default settings, and every AI call succeeded on the 1st attempt. 30 requirements.
+
+| | Analysis (v0.2) | Design generation (v0.1) | Regeneration (v0.1) |
+|---|---|---|---|
+| Duration | 42.6 s | 33.5 s | 34.4 s |
+| Input / output tokens | 3,181 / 7,255 | 4,652 / 6,066 | 10,173 / 6,554 |
+| Result | 29 findings, 34 candidates | 32 items, 0 uncovered | 32 items, 0 uncovered |
+
+- The 32 design items: SCR 12, API 4, DB 10, FLW 6
+- Regeneration: for a rejection (差戻し) comment that pointed at "the error behavior of screens and processing", 22 SCR, API and FLW items changed and the 10 DB items stayed the same
+- The design had no number that the requirements do not state, and 28 of the 32 items had 要確認
+- Analysis candidates with notes: 5 of 39 with v0.1, 0 of 34 with v0.2
+- Planted problems: 11 of 13 found. The contradiction between REQ-022 and 023 was classified as an ambiguity, and returns were only mentioned inside another finding
+- These results are from one run each, and **a separate Claude session read and judged them**
