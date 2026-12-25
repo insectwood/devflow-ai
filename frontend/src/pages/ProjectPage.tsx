@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { listDeliverables, type DeliverableSummary } from '../api/deliverables'
 import { errorMessages, isUnauthenticated } from '../api/errors'
 import { getProject, listMembers, updateProject, type Member, type ProjectDetail } from '../api/projects'
 import ErrorList from '../components/ErrorList'
@@ -13,7 +14,7 @@ import { t } from '../messages'
 export default function ProjectPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const [data, setData] = useState<{ project: ProjectDetail; members: Member[] }>()
+  const [data, setData] = useState<{ project: ProjectDetail; members: Member[]; deliverables: DeliverableSummary[] }>()
   const [loadErrors, setLoadErrors] = useState<string[]>([])
   const [saved, setSaved] = useState(false)
   const { busy, errors, run } = useAction()
@@ -21,9 +22,9 @@ export default function ProjectPage() {
   // Also called after every change: my own roles may be different then.
   const load = useCallback(
     () =>
-      Promise.all([getProject(id), listMembers(id)]).then(
-        ([project, members]) => {
-          setData({ project, members })
+      Promise.all([getProject(id), listMembers(id), listDeliverables(id)]).then(
+        ([project, members, deliverables]) => {
+          setData({ project, members, deliverables })
           setLoadErrors([])
         },
         (e: unknown) => {
@@ -88,6 +89,7 @@ export default function ProjectPage() {
               key={phase.type}
               projectId={id}
               phase={phase}
+              deliverableId={data.deliverables.find((deliverable) => deliverable.type === phase.type)?.id}
               members={data.members}
               canEdit={canEdit}
               onChanged={load}

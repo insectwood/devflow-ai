@@ -12,6 +12,7 @@ import com.insectwood.devflow.auth.LoginIdTakenException;
 import com.insectwood.devflow.common.InvalidFieldsException;
 import com.insectwood.devflow.project.ProjectException;
 import com.insectwood.devflow.requirement.RequirementLimitException;
+import com.insectwood.devflow.workflow.ApprovalException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -61,6 +62,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         };
         return ResponseEntity.status(status)
                 .body(ErrorResponse.of(code, "error." + code.toLowerCase(Locale.ROOT)));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> approval(ApprovalException e) {
+        String code = e.getReason().name();
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(code, "error." + code.toLowerCase(Locale.ROOT), e.getDetails()));
     }
 
     @ExceptionHandler

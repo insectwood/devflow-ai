@@ -46,7 +46,10 @@ class AccessCoverageTests extends ApiTestSupport {
         assertThat(checked).contains("GET /api/projects/{projectId}", "PUT /api/requirements/{requirementId}",
                 "DELETE /api/requirements/{requirementId}",
                 "GET /api/projects/{projectId}/agent-runs", "GET /api/agent-runs/{runId}",
-                "GET /api/analysis-runs/{runId}", "POST /api/analysis-runs/{runId}/adoptions");
+                "GET /api/analysis-runs/{runId}", "POST /api/analysis-runs/{runId}/adoptions",
+                "GET /api/deliverables/{deliverableId}", "POST /api/deliverables/{deliverableId}/submit",
+                "POST /api/deliverables/{deliverableId}/approve", "POST /api/deliverables/{deliverableId}/reject",
+                "GET /api/deliverables/{deliverableId}/approval-records");
         assertThat(unprotected).isEmpty();
     }
 

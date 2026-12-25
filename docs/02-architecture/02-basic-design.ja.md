@@ -1,8 +1,8 @@
 # 基本設計書（DevFlow AI）
 
 - 文書 ID：02-basic-design
-- 版数：v1.5
-- 状態：承認済み（ゲート 2、2026-12-22、韓国語版で承認。v1.1 の変更は 2026-12-23、v1.2、v1.3、v1.4 の変更は 2026-12-24、v1.5 の変更は 2026-12-25 に承認）
+- 版数：v1.6
+- 状態：承認済み（ゲート 2、2026-12-22、韓国語版で承認。v1.1 の変更は 2026-12-23、v1.2、v1.3、v1.4 の変更は 2026-12-24、v1.5 の変更は 2026-12-25、v1.6 の変更は 2026-12-26 に承認）
 - 根拠文書：01-requirements v1.0（承認済み）
 - 関連 ADR：ADR-0001（主題）、ADR-0002（LLM 連携）、ADR-0003（ワークフローエンジン）、ADR-0004（技術スタック）
 
@@ -76,6 +76,7 @@ UI の文言は日本語とし、メッセージファイル（`messages_ja`、`
 - 状態を変更するリクエスト（POST/PUT/DELETE）には CSRF トークンのヘッダーを必須とする（FLW-006）。例外は signup と login で、SameSite=Strict と JSON のコンテンツタイプの強制で保護する。
 - **アクセス制御**：ID だけを受け取るエンドポイント（`/requirements/{id}` など）は、必ず対象リソースの `project_id` を求め、所属とロールを確認する。この確認は共通サービス 1 か所（`ProjectAccess`）で行い、各コントローラでは行わない。
 - 非メンバーにはプロジェクトの存在を隠すため 404 を返し、メンバーでもロールが足りない場合は 403 を返す。
+- **ID の URL のアクセス規則**：参照はメンバー、それ以外は PM のみに許可する。例外は `POST /deliverables/{id}/approve` と `/reject`（API-027、028）の 2 つだけである。VIEWER 以外のロールがあれば送信でき、現在の段階のロールはプロジェクト行をロックした後に確認する。
 - エラーレスポンスは `{code, message_key, details?}`（§8）。MVP の一覧はページングせず全件を返す。
 - リクエストとレスポンスの項目詳細はスライスごとの PR で DTO として定め、OpenAPI 文書はコードから生成する。本書ではエンドポイント、ロール、成功コードを定める。1 つの ID は 1 つのエンドポイントに対応する。
 - 「許可」列の「メンバー」は、ロールを問わずプロジェクトに所属するユーザーを指し、Viewer を含む。
@@ -148,7 +149,7 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 | DES-DB-009 | acceptance_candidates | id, agent_run_id, seq, requirement_id, text | 採用されているかどうかは保存せず、要件の現在の `acceptance_conditions` に同じ文があるかで判定する。`seq` は AI の応答の順序。読み取り専用 |
 | DES-DB-010 | deliverables | id, project_id, type(REQUIREMENTS/BASIC_DESIGN), status(DRAFT/IN_REVIEW/APPROVED), round_no, current_step, current_design_document_id（null 可）, row_version | **unique(project_id, type)**（工程ごとに 1 件、プロジェクト作成時に生成）。row_version は、画面で見ていた状態から変わっていないかの確認に使う |
 | DES-DB-011 | deliverable_snapshot_items | id, deliverable_id, round_no, requirement_id, title, category, original_text, acceptance_conditions | **追記専用**。要件の成果物の承認依頼時点の内容。unique(deliverable_id, round_no, requirement_id) |
-| DES-DB-012 | approval_records | id, deliverable_id, round_no, design_document_id（null 可）, step_no（null 可）, role（null 可）, actor_id, action(SUBMIT/APPROVE/REJECT), comment, created_at | **追記専用**。SUBMIT では step_no と role が null。基本設計では対象の設計書 ID を必ず記録 |
+| DES-DB-012 | approval_records | id, deliverable_id, round_no, design_document_id（null 可）, step_no（null 可）, role（null 可）, actor_id, action(SUBMIT/APPROVE/REJECT), comment, created_at | **追記専用**。SUBMIT では step_no と role が null。基本設計では対象の設計書 ID を必ず記録。UNIQUE NULLS NOT DISTINCT(deliverable_id, round_no, step_no) |
 | DES-DB-013 | agent_runs | id, project_id, agent_type, purpose, requested_by, model, input_summary, started_at | **追記専用**。ゲートと上限の確認前に記録。`purpose` は Agent が決める短いコード（例：REQUIREMENT_ANALYSIS、50 文字以内）で、画面は既知のコードを表示文言に置き換える |
 | DES-DB-014 | agent_run_attempts | id, agent_run_id, attempt_no, failure_class(null = 成功), validation_message, input_tokens, output_tokens, started_at, finished_at | **追記専用**。unique(agent_run_id, attempt_no) |
 | DES-DB-015 | agent_run_results | id, agent_run_id(unique), status(SUCCEEDED/FAILED/REJECTED_GATE/REJECTED_LIMIT/DISCARDED), reason_code(null 可), output_json, total_input_tokens, total_output_tokens, finished_at | **追記専用**。`reason_code` は失敗・拒否の理由（GATE_NOT_PASSED、INPUT_TOO_LARGE、LIMIT_EXCEEDED、TIME_LIMIT、INTERNAL_ERROR、または最後の試行の失敗分類）。結果の行がない場合、プロジェクトの有効な `active_run_id` と一致すれば「実行中」、それ以外は「中断」 |
@@ -158,8 +159,9 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 
 ### 5.3 外部キーとインデックス
 - FK はすべて `ON DELETE RESTRICT` とする。削除は論理削除（要件）だけを使う。
-- インデックス：`project_members(user_id)`、`requirements(project_id)`、`agent_runs(project_id, started_at)`、`approval_records(deliverable_id, created_at)`、`design_items(design_document_id)`、`design_item_requirements(requirement_id)`。
+- インデックス：`project_members(user_id)`、`requirements(project_id)`、`agent_runs(project_id, started_at)`、`design_items(design_document_id)`、`design_item_requirements(requirement_id)`。
 - `agent_run_attempts` は unique(agent_run_id, attempt_no) がインデックスを兼ねる。
+- `approval_records` は UNIQUE NULLS NOT DISTINCT(deliverable_id, round_no, step_no) が履歴のインデックスを兼ねる。
 - NFR-006 の測定条件は §9 に記載する。
 
 ### 5.4 追記専用（NFR-002）の実装方針
@@ -239,6 +241,7 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 3. A が段階 1、B が段階 2、A（CUSTOMER のロールも保有）が段階 3 → 成功（連続していない）。
 4. A が段階 1 を承認、B が段階 2 で差戻し、新しいラウンドで A が段階 1 を承認し、A が段階 2 を試みる → 409（新しいラウンドで判定）。
 5. ルートが PM → PM（同じロールの繰り返し）：同一人物が連続して承認 → 409。
+6. 1 回目のラウンドで A が段階 1 を承認した後に差戻し、2 回目のラウンドで C（PM）が段階 1 を承認し、A（PMO のロールも保有）が段階 2 を承認 → 成功（直前の承認者は同じラウンドの中だけで探す）。
 
 **ロック表（IN_REVIEW または APPROVED の間に拒否する操作は 409 `DELIVERABLE_LOCKED`）**
 | 操作 | IN_REVIEW 中 | APPROVED 後 |
@@ -293,12 +296,13 @@ JSON スキーマは `backend/src/main/resources/schemas/` に置き、S5（分�
 | サポートしていない形式（Content-Type） | 415 | UNSUPPORTED_MEDIA_TYPE | |
 | ゲート違反 | 409 | GATE_NOT_PASSED | `reason`、`remaining_steps[]`（REQ-009） |
 | ロック違反 | 409 | DELIVERABLE_LOCKED / ROUTE_LOCKED | |
-| 提出条件を満たしていない | 409 | SUBMIT_PRECONDITION_FAILED | 不足している条件の一覧 |
+| 提出条件を満たしていない | 409 | SUBMIT_PRECONDITION_FAILED | 不足している条件の一覧：`{"missing": [{"condition", "targets": []}]}` |
 | 要件の件数超過 | 409 | REQUIREMENT_LIMIT | 上限値 |
 | 重複（login_id、付与済みのロール） | 409 | LOGIN_ID_TAKEN / ROLE_ALREADY_ASSIGNED | |
 | 最後の PM の削除 | 409 | LAST_PM | |
 | 職務分掌違反 | 409 | SEGREGATION_OF_DUTIES | 前の段階の承認者と同一人物 |
 | 同時変更 | 409 | CONCURRENT_UPDATE | |
+| 承認中でない成果物の承認・差戻し | 409 | NOT_IN_REVIEW | |
 | AI 実行中 | 409 | RUN_IN_PROGRESS | |
 | 分析する要件がない | 409 | NO_REQUIREMENTS | |
 | 直近ではない分析結果からの採用 | 409 | ANALYSIS_NOT_LATEST | |
@@ -424,3 +428,4 @@ v0.3 で反映し、第 2 回レビューで 26 件が解決、10 件が一部�
 | v1.3 | 2026-12-24 | S4 詳細設計を反映：2.1 と 2.3 に `logging` パッケージを追加、DES-FLW-001 の分類表に INVALID_RESPONSE を追加、DES-DB-015 に `reason_code` を追加、5.3 の試行のインデックスを unique 制約で代替、7 章のスキーマ確定時期を S5・S7 に変更、NFR-005 の偽の応答の表現を修正（韓国語版で承認） | 本人（insectwood） |
 | v1.4 | 2026-12-24 | S4-2 の実装前の確認を反映：DES-FLW-001 の 10 で期限切れの実行も破棄し、DES-DB-013 に `purpose` の説明を追加（韓国語版で承認） | 本人（insectwood） |
 | v1.5 | 2026-12-25 | S5 詳細設計を反映：DES-DB-008・009 に `seq` を追加し、DES-DB-009 の `adopted` を削除（要件の受入条件から判定する）。DES-FLW-002 に分析後に変更された要件の採用拒否を追加し、7 章の分析スキーマを確定した。8 章に NO_REQUIREMENTS、ANALYSIS_NOT_LATEST、REQUIREMENT_NOT_ANALYZED を追加し、DES-FLW-001 に実行時プロンプトの置き場所を明記した（韓国語版で承認） | 本人（insectwood） |
+| v1.6 | 2026-12-26 | S6 詳細設計を反映：4.1 に承認・差戻しの URL に対するアクセス規則の例外、DES-DB-012 に UNIQUE 制約（5.3 の履歴インデックスの代わり）、DES-FLW-004 に職務分掌のテストケース 6、8 章に NOT_IN_REVIEW と SUBMIT_PRECONDITION_FAILED の details の形式を追加した（韓国語版で承認） | 本人（insectwood） |

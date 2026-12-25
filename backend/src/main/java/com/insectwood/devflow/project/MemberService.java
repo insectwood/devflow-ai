@@ -57,6 +57,14 @@ public class MemberService {
                 .toList();
     }
 
+    /** The roles that at least one member holds, for a caller that has already checked the access. */
+    @Transactional(readOnly = true)
+    public Set<ProjectRole> assignedRoles(UUID projectId) {
+        return members.findByProject(projectId).stream()
+                .map(member -> member.getId().role())
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(ProjectRole.class)));
+    }
+
     /** Allowed even during review, so that a missing approver can be added (DES-FLW-004). */
     @Transactional
     public Member addRole(UUID projectId, UUID actorId, String loginId, String role) {

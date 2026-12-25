@@ -72,7 +72,8 @@ public class ApprovalRouteService {
         }
     }
 
-    List<ProjectRole> steps(UUID projectId, DeliverableType type) {
+    /** The route of one phase, for a caller that has already checked the access. */
+    public List<ProjectRole> steps(UUID projectId, DeliverableType type) {
         return stepRoles(routeId(projectId, type));
     }
 

@@ -86,6 +86,10 @@ public class Requirement {
         status = RequirementStatus.ANALYZED;
     }
 
+    void markApproved() {
+        status = RequirementStatus.APPROVED;
+    }
+
     /** Replaces all acceptance criteria with the adopted ones (REQ-006). */
     void adopt(List<String> conditions) {
         acceptanceConditions = new ArrayList<>(conditions);

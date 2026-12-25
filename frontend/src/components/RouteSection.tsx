@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from 'react'
+import { Link } from 'react-router'
 import { APPROVER_ROLES, MAX_STEPS, replaceRoute, type Member, type Phase, type Role } from '../api/projects'
 import { t } from '../messages'
 import ErrorList from './ErrorList'
@@ -7,18 +8,28 @@ import { useAction } from './useAction'
 interface Props {
   projectId: string
   phase: Phase
+  deliverableId: string | undefined
   members: Member[]
   canEdit: boolean
   onChanged: () => Promise<void>
 }
 
-/** DES-SCR-003: status and approval route of one phase (REQ-014). */
-export default function RouteSection({ projectId, phase, members, canEdit, onChanged }: Props) {
+/** The roles of the steps not approved yet, from the saved route. */
+function remainingRoles(phase: Phase): Role[] {
+  if (phase.status === 'APPROVED') {
+    return []
+  }
+  return phase.steps.filter((step) => step.step_no >= (phase.current_step ?? 1)).map((step) => step.required_role)
+}
+
+/** DES-SCR-003: status and approval route of one phase (REQ-009, REQ-014). */
+export default function RouteSection({ projectId, phase, deliverableId, members, canEdit, onChanged }: Props) {
   const [steps, setSteps] = useState<Role[]>(() => phase.steps.map((step) => step.required_role))
   const [saved, setSaved] = useState(false)
   const { busy, errors, run } = useAction()
 
-  // Roles in the route that nobody holds; submission will be refused for them (S6)
+  const remaining = remainingRoles(phase)
+  // Roles in the route that nobody holds; submission is refused for them
   const unfilled = [...new Set(steps)].filter((role) => !members.some((member) => member.roles.includes(role)))
 
   function change(next: Role[]) {
@@ -43,6 +54,18 @@ export default function RouteSection({ projectId, phase, members, canEdit, onCha
         {t('phase.status')}: {t(`status.${phase.status}`)}
         {phase.current_step !== null && ` / ${t('phase.current_step')}: ${phase.current_step}`}
       </p>
+      {remaining.length > 0 && (
+        <p>
+          {t('phase.remaining_steps')}: {remaining.map((role) => t(`role.${role}`)).join(' → ')}
+        </p>
+      )}
+      {deliverableId && (
+        <p>
+          <Link to={`/projects/${projectId}/deliverables/${deliverableId}`}>
+            {t(`phase.${phase.type}`)}: {t('deliverable.open')}
+          </Link>
+        </p>
+      )}
       <ErrorList errors={errors} />
       {saved && <p role="status">{t('route.saved')}</p>}
       <form onSubmit={save}>
