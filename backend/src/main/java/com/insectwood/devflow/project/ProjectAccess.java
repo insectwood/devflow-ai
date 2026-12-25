@@ -52,6 +52,36 @@ public class ProjectAccess {
         }
     }
 
+    /**
+     * DES-API-027 and 028, the only exceptions to the default rule: PMO and the customer approve too, so
+     * any role but VIEWER may send them. The role of the current step is checked after the lock.
+     */
+    public void checkApprovalRequest(Optional<UUID> projectId, UUID userId) {
+        requireApprover(projectId.orElseThrow(() -> new ProjectException(Reason.NOT_FOUND)), userId);
+    }
+
+    private Set<ProjectRole> requireApprover(UUID projectId, UUID userId) {
+        Set<ProjectRole> roles = requireMember(projectId, userId);
+        if (roles.stream().allMatch(role -> role == ProjectRole.VIEWER)) {
+            throw new ProjectException(Reason.FORBIDDEN);
+        }
+        return roles;
+    }
+
+    public void requireStepRole(Set<ProjectRole> roles, ProjectRole required) {
+        if (!holdsStepRole(roles, required)) {
+            throw new ProjectException(Reason.FORBIDDEN);
+        }
+    }
+
+    public static boolean holdsStepRole(Set<ProjectRole> roles, ProjectRole required) {
+        return roles.contains(required);
+    }
+
+    public static boolean maySubmit(Set<ProjectRole> roles) {
+        return roles.contains(ProjectRole.PM);
+    }
+
     public Set<ProjectRole> requireMember(UUID projectId, UUID userId) {
         List<ProjectRole> roles = members.findRoles(projectId, userId);
         if (roles.isEmpty()) {
@@ -61,7 +91,7 @@ public class ProjectAccess {
     }
 
     public void requirePm(UUID projectId, UUID userId) {
-        if (!requireMember(projectId, userId).contains(ProjectRole.PM)) {
+        if (!maySubmit(requireMember(projectId, userId))) {
             throw new ProjectException(Reason.FORBIDDEN);
         }
     }
@@ -83,5 +113,12 @@ public class ProjectAccess {
     public void lockForChange(UUID projectId, UUID userId) {
         projects.lockById(projectId).orElseThrow(() -> new ProjectException(Reason.NOT_FOUND));
         requirePm(projectId, userId);
+    }
+
+    /** {@link #lockForChange} for approval and rejection; returns the roles held after the lock. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Set<ProjectRole> lockForApproval(UUID projectId, UUID userId) {
+        lock(projectId);
+        return requireApprover(projectId, userId);
     }
 }

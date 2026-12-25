@@ -6,6 +6,7 @@ import com.insectwood.devflow.agent.analysis.AnalysisService;
 import com.insectwood.devflow.audit.AgentRunQueryService;
 import com.insectwood.devflow.project.ProjectAccess;
 import com.insectwood.devflow.requirement.RequirementService;
+import com.insectwood.devflow.workflow.ApprovalQueryService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.server.PathContainer;
@@ -26,6 +27,14 @@ class ProjectAccessInterceptor implements HandlerInterceptor {
     static final String AGENT_RUN_PATTERN = "/api/agent-runs/{runId}/{*rest}";
     static final String ANALYSIS_PATTERN = "/api/analysis-runs/{runId}/{*rest}";
 
+    static final String DELIVERABLE_PATTERN = "/api/deliverables/{deliverableId}/{*rest}";
+
+    private static final PathPattern DELIVERABLE_PATH =
+            PathPatternParser.defaultInstance.parse(DELIVERABLE_PATTERN);
+    private static final PathPattern APPROVE_PATH =
+            PathPatternParser.defaultInstance.parse("/api/deliverables/{deliverableId}/approve");
+    private static final PathPattern REJECT_PATH =
+            PathPatternParser.defaultInstance.parse("/api/deliverables/{deliverableId}/reject");
     private static final PathPattern PROJECT_PATH = PathPatternParser.defaultInstance.parse(PROJECT_PATTERN);
     private static final PathPattern REQUIREMENT_PATH =
             PathPatternParser.defaultInstance.parse(REQUIREMENT_PATTERN);
@@ -39,8 +48,11 @@ class ProjectAccessInterceptor implements HandlerInterceptor {
 
     private final AnalysisService analyses;
 
+    private final ApprovalQueryService deliverables;
+
     ProjectAccessInterceptor(ProjectAccess access, RequirementService requirements, AgentRunQueryService agentRuns,
-            AnalysisService analyses) {
+            AnalysisService analyses, ApprovalQueryService deliverables) {
+        this.deliverables = deliverables;
         this.analyses = analyses;
         this.agentRuns = agentRuns;
         this.access = access;
@@ -66,6 +78,16 @@ class ProjectAccessInterceptor implements HandlerInterceptor {
         if (analysis != null) {
             access.checkRequest(analyses.findProjectId(analysis.getUriVariables().get("runId")),
                     userId, request.getMethod());
+            return true;
+        }
+        var deliverable = DELIVERABLE_PATH.matchAndExtract(path);
+        if (deliverable != null) {
+            var projectId = deliverables.findProjectId(deliverable.getUriVariables().get("deliverableId"));
+            if ("POST".equals(request.getMethod()) && (APPROVE_PATH.matches(path) || REJECT_PATH.matches(path))) {
+                access.checkApprovalRequest(projectId, userId);
+            } else {
+                access.checkRequest(projectId, userId, request.getMethod());
+            }
             return true;
         }
         var requirement = REQUIREMENT_PATH.matchAndExtract(path);

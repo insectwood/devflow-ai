@@ -4,6 +4,7 @@ import com.insectwood.devflow.agent.analysis.AnalysisService;
 import com.insectwood.devflow.audit.AgentRunQueryService;
 import com.insectwood.devflow.project.ProjectAccess;
 import com.insectwood.devflow.requirement.RequirementService;
+import com.insectwood.devflow.workflow.ApprovalQueryService;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -19,8 +20,11 @@ class WebConfig implements WebMvcConfigurer {
 
     private final AnalysisService analyses;
 
+    private final ApprovalQueryService deliverables;
+
     WebConfig(ProjectAccess access, RequirementService requirements, AgentRunQueryService agentRuns,
-            AnalysisService analyses) {
+            AnalysisService analyses, ApprovalQueryService deliverables) {
+        this.deliverables = deliverables;
         this.analyses = analyses;
         this.agentRuns = agentRuns;
         this.access = access;
@@ -29,10 +33,11 @@ class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new ProjectAccessInterceptor(access, requirements, agentRuns, analyses))
+        registry.addInterceptor(new ProjectAccessInterceptor(access, requirements, agentRuns, analyses, deliverables))
                 .addPathPatterns(ProjectAccessInterceptor.PROJECT_PATTERN,
                         ProjectAccessInterceptor.REQUIREMENT_PATTERN,
                         ProjectAccessInterceptor.AGENT_RUN_PATTERN,
-                        ProjectAccessInterceptor.ANALYSIS_PATTERN);
+                        ProjectAccessInterceptor.ANALYSIS_PATTERN,
+                        ProjectAccessInterceptor.DELIVERABLE_PATTERN);
     }
 }

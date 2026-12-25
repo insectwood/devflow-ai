@@ -97,6 +97,12 @@ public class RequirementService {
                 .forEach(Requirement::markAnalyzed);
     }
 
+    /** After the final approval (DES-FLW-004). Call only while holding the project lock. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void markApproved(UUID projectId) {
+        requirements.findByProjectIdAndDeletedAtIsNull(projectId).forEach(Requirement::markApproved);
+    }
+
     /** Adoption of candidates (REQ-006). Call only while holding the project lock. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void replaceAcceptanceConditions(UUID projectId, Map<UUID, List<String>> conditions) {
