@@ -1,8 +1,8 @@
 # Basic Design Document (DevFlow AI)
 
 - Document ID: 02-basic-design
-- Version: v1.6
-- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25; v1.6 change approved 2026-12-26)
+- Version: v1.7
+- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25; v1.6 and v1.7 changes approved 2026-12-26)
 - Parent document: 01-requirements v1.0 (approved)
 - Related ADRs: ADR-0001 (theme), ADR-0002 (LLM access), ADR-0003 (workflow engine), ADR-0004 (tech stack)
 
@@ -11,7 +11,8 @@ This document details requirements v1.0 (REQ-001 to 014, NFR-001 to 008) to a le
 
 Explicit limits of the MVP:
 - An approved deliverable cannot be changed (no new versions, DQ-009). If a **mistake in the requirements themselves** is found during basic design, the work has to restart in a new project. This is accepted as a known limitation.
-- At most 30 requirements per project (provisional, DQ-010), titles up to 100 characters, original text up to 2,000 characters.
+- At most 30 requirements per project (fixed after measurement, DQ-010), titles up to 100 characters, original text up to 2,000 characters.
+- The input cap per call is 200,000 characters. `<` and `>` in data become 6 characters, so original texts full of such symbols, as in HTML, can exceed the cap. If this happens after approval, the requirements cannot be changed and a new project is needed. This limitation is known and accepted.
 - In this document, S4 is the implementation slice "LLM adapter and orchestrator" and S5 is "AI requirement analysis". The full slice list is set in the implementation plan.
 - Retired numbers: DES-SCR-005/008/010 and DES-API-005/015/031 were merged into other items or removed in v0.4 and will not be reused.
 
@@ -49,6 +50,7 @@ Docker Compose has two services: `app` (Spring Boot including the SPA) and `db`.
 
 ### 2.3 Package rules
 - Dependency direction: web -> domain services -> repository. Only `agent` depends on `llm`.
+- For AI design generation the dependency direction is `agent` -> `workflow` -> `requirement` -> `project`. `workflow` does not know `agent`; it knows only the ID of the current design document.
 - `common` holds only the input rules shared by several domain packages. It does not refer to any other domain package.
 - `logging` only masks log output. It does not refer to any other domain package.
 - Domain modules refer to each other only through service interfaces.
@@ -112,7 +114,7 @@ Common: buttons the user has no permission for are disabled, not hidden. The ser
 | DES-API-028 | POST /deliverables/{id}/reject | Reject (差戻し, comment required) | 200 | Role of the current step | REQ-007 |
 | DES-API-029 | GET /deliverables/{id}/approval-records | Approval history | 200 | Member | REQ-010 |
 | DES-API-030 | POST /projects/{id}/design-runs | Generate the basic design with AI (synchronous). Optional additional instructions in the body (up to 1,000 characters) | 201 | PM | REQ-008, 009, 012 |
-| DES-API-032 | GET /designs/{id} | Design document (the current ID comes from API-025, past ones from the IDs in the approval history) | 200 | Member | REQ-008 |
+| DES-API-032 | GET /designs/{id} | Design document with its `project_id` (the current ID comes from API-025, past ones from the IDs in the approval history) | 200 | Member | REQ-008 |
 | DES-API-033 | GET /designs/{id}/traceability | Traceability table (including unmapped requirements) | 200 | Member | REQ-013 |
 | DES-API-034 | GET /projects/{id}/agent-runs | Run log list | 200 | Member | REQ-011 |
 | DES-API-035 | GET /agent-runs/{id} | Run log detail | 200 | Member (input/output bodies hidden from Viewer) | REQ-011 |
@@ -153,7 +155,7 @@ users ─< project_members >─ projects ─< approval_routes ─< approval_rout
 | DES-DB-013 | agent_runs | id, project_id, agent_type, purpose, requested_by, model, input_summary, started_at | **Append-only**. Recorded before the gate and limit checks. `purpose` is a short code chosen by the agent (for example REQUIREMENT_ANALYSIS, up to 50 characters); the screen replaces codes it knows with display text |
 | DES-DB-014 | agent_run_attempts | id, agent_run_id, attempt_no, failure_class(null = success), validation_message, input_tokens, output_tokens, started_at, finished_at | **Append-only**. unique(agent_run_id, attempt_no) |
 | DES-DB-015 | agent_run_results | id, agent_run_id(unique), status(SUCCEEDED/FAILED/REJECTED_GATE/REJECTED_LIMIT/DISCARDED), reason_code(nullable), output_json, total_input_tokens, total_output_tokens, finished_at | **Append-only**. `reason_code` is why the run failed or was rejected (GATE_NOT_PASSED, INPUT_TOO_LARGE, LIMIT_EXCEEDED, TIME_LIMIT, INTERNAL_ERROR, or the failure class of the last attempt). When there is no result row: "running" if it matches the project's valid `active_run_id`, otherwise "interrupted" |
-| DES-DB-016 | design_documents | id, deliverable_id, agent_run_id, created_at | Regeneration adds a new row (history is kept). `deliverables.current_design_document_id` is the current one |
+| DES-DB-016 | design_documents | id, deliverable_id, agent_run_id, additional_instructions (varchar 1000, nullable), created_at | Regeneration adds a new row (history is kept). `deliverables.current_design_document_id` is the current one |
 | DES-DB-017 | design_items | id, design_document_id, code(DES-xxx), item_type(SCR/API/DB/FLW), title, body | unique(design_document_id, code). The server assigns code as a sequence per type |
 | DES-DB-018 | design_item_requirements | design_item_id, requirement_id | PK(design_item_id, requirement_id). Source of the traceability table |
 
@@ -182,7 +184,7 @@ Limitation: the application and Flyway use the same DB user, whose privileges co
 4. Set `active_run_id` and its expiry (whole-run limit + 60 seconds). Even if the application dies midway, a new run is possible after expiry.
 
 **B. Call (outside any transaction, at most 3 attempts = 1 initial + 2 retries)**
-5. Build the prompt: `backend/src/main/resources/prompts/` template + input (+ validation errors on a retry). Text written by users (original text, additional instructions, rejection comments) goes inside delimiters as data, with an explicit statement that instructions inside it do not change the output format or rules. The output language is Japanese. `prompts/` at the repository root holds the role prompts given to the AI during development; the prompts the application uses at run time are backend resources.
+5. Build the prompt: `backend/src/main/resources/prompts/` template + input (+ validation errors on a retry). Text written by users (original text, additional instructions, rejection comments) goes inside delimiters as data, with an explicit statement that instructions inside it do not change the output format or rules. The output language is Japanese. `prompts/` at the repository root holds the role prompts given to the AI during development; the prompts the application uses at run time are backend resources. The common rule of not following instructions inside data tags has one exception: a tag that the instructions of the system prompt name as a request. Even there, the output format and rules cannot be changed. The rejection comment and additional instructions of the basic design are such tags.
 6. Check the limits (NFR-003) against the **complete prompt**, immediately before every attempt.
    - Per-call cap: a character limit for input and `max_tokens` for output (both configurable). The character limit is set in S4 by measuring the tokens-per-character ratio on the samples, and the basis is recorded. Oversized input returns 400 `INPUT_TOO_LARGE` (kept separate from 429 because waiting does not solve it).
    - Per-project daily call cap: counted from `agent_run_attempts`; a retry counts as one call. A "day" is in `Asia/Tokyo`. Exceeding it returns 429 `LIMIT_EXCEEDED`. Only one run per project executes at a time, so the count stays consistent. An attempt during which the application dies is not counted (limitation).
@@ -258,7 +260,7 @@ Submit, approve and reject requests carry the `row_version` the screen read. Aft
 
 ### DES-FLW-005 AI basic design generation (REQ-008, 013)
 - Precondition: the requirements deliverable is APPROVED and the basic design deliverable is DRAFT (409 `DELIVERABLE_LOCKED` if IN_REVIEW or APPROVED).
-- Input: the snapshot of approved requirements; on regeneration also **the previous design document, the last rejection comment and optional additional instructions from the PM**. This is how rejection reasons and unmapped requirements are resolved. The MVP has no function for people to edit design items directly.
+- Input: the snapshot of approved requirements; on regeneration also **the previous design document (with its item codes), the codes of requirements it does not cover, the rejection comment of the round just before, and optional additional instructions from the PM**. This is how rejection reasons and unmapped requirements are resolved. The MVP has no function for people to edit design items directly.
 - Validation (retryable): schema conformance, and every item refers to at least one **existing** requirement code. Item codes are assigned by the server, not the AI.
 - Unmapped requirements are not treated as a failure; the design is saved and they are highlighted as **unmapped** in the traceability table (REQ-013). A non-functional requirement can be linked to an item of any relevant type.
 - On failure the run ends as FAILED and the PM can run it again (Q-005 sets no limit on regeneration, within the daily call cap).
@@ -281,7 +283,7 @@ Submit, approve and reject requests carry the `row_version` the screen read. Aft
 ## 7. Agent input/output contracts (summary)
 JSON schemas live in `backend/src/main/resources/schemas/` and are finalized in S5 (analysis) and S7 (design). The validation library is recorded in ADR-0002.
 - Analysis output (`requirement-analysis.schema.json`): `findings[{requirement_codes[], kind, severity, description}]` (at most 60, description up to 500 characters), `acceptance_candidates[{requirement_code, text}]` (1 to 150, up to 300 characters), `checked_perspectives[]` (1 to 10, up to 100 characters). Strings of whitespace only are rejected. An answer containing NUL or an unpaired surrogate cannot be stored and counts as a schema violation.
-- Design output: `items[{type, title, body, requirement_codes[]}]` (codes are assigned by the server)
+- Design output (`basic-design.schema.json`): `items[{type, title, body, requirement_codes[]}]`. 1 to 60 items, `type` is SCR, API, DB or FLW, title 1 to 100 characters, body 1 to 800 characters, 1 to 30 requirement codes (no repetition). Codes are assigned by the server
 - Common: fields not in the schema are rejected, and string lengths are capped. The UI escapes LLM text (React default, `dangerouslySetInnerHTML` prohibited).
 - Output language: Japanese.
 
@@ -373,7 +375,7 @@ REQ 14/14 and NFR 8/8 map to design items.
 | DQ-007 | Message languages | Only `ja` is filled in the MVP; `en` mirrors the key structure. The language switch is phase 3 | Decided |
 | DQ-008 | Approval by the submitter | Allowed. Step 1 of the default route being a self-check by the PM is stated as an intended limitation (FLW-004) | Decided (2026-12-22) |
 | DQ-009 | Changes after approval (new versions) | Not in the MVP. Problems in the basic design are resolved by feeding rejection comments and additional instructions into regeneration. If the requirements are the cause, restart in a new project (§1) | Decided (2026-12-22) |
-| DQ-010 | Maximum number of requirements | There is a cap. 30 is **provisional** and is fixed in S4–S5 after measuring output length and duration on the samples. Original text is also limited to 2,000 characters. This narrows REQ-004 | Decided (2026-12-22) |
+| DQ-010 | Maximum number of requirements | 30 per project, original text up to 2,000 characters. In TC-070 (2026-12-26), 30 requirements took 51.9 seconds and 9,028 output tokens. `max_tokens` 16,000, effort medium, 120 seconds per call and 240 seconds in total stay, and the input cap is fixed at 200,000 characters. This narrows REQ-004 | Decided (2026-12-22, values fixed 2026-12-26) |
 | DQ-011 | Evaluation pass threshold | None. Final and first-attempt conformance rates are only recorded, and a threshold is set once data has accumulated | Decided (2026-12-22) |
 | DQ-012 | Scope reduction to fit the schedule | Screens 10 -> 7, APIs 35 -> 32, per-user and global daily caps removed, DB role separation and login attempt limits moved to phase 2, OpenAPI generated from code | Decided (2026-12-22) |
 
@@ -429,3 +431,4 @@ Among the scope reduction proposals, dropping the `en` message file was not adop
 | v1.4 | 2026-12-24 | Reflected the checks made before implementing S4-2: item 10 of DES-FLW-001 also discards an expired run, and DES-DB-013 describes `purpose` (approved on the Korean version) | owner (insectwood) |
 | v1.5 | 2026-12-25 | Reflected the S5 detailed design: added `seq` to DES-DB-008 and 009, removed `adopted` from DES-DB-009 (derived from the acceptance criteria of the requirement), added to DES-FLW-002 the refusal of adoption for a requirement changed after the analysis, finalized the analysis schema in section 7, added NO_REQUIREMENTS, ANALYSIS_NOT_LATEST and REQUIREMENT_NOT_ANALYZED to section 8, and stated in DES-FLW-001 where run-time prompts live (approved on the Korean version) | owner (insectwood) |
 | v1.6 | 2026-12-26 | Reflected the S6 detailed design: added to 4.1 the exception to the access rule for the approve and reject URLs, to DES-DB-012 the unique constraint (which replaces the history index of 5.3), to DES-FLW-004 test case 6 of segregation of duties, and to section 8 NOT_IN_REVIEW and the details format of SUBMIT_PRECONDITION_FAILED (approved on the Korean version) | owner (insectwood) |
+| v1.7 | 2026-12-26 | Reflected the S7 detailed design: fixed the limits and stated the limitation of the input cap in section 1, added to 2.3 the agent -> workflow dependency, `project_id` to the response of DES-API-032, `additional_instructions` to DES-DB-016, the exception to the common data rule to DES-FLW-001, the inputs of DES-FLW-005, finalized the design schema in section 7 and fixed DQ-010 (approved on the Korean version) | owner (insectwood) |

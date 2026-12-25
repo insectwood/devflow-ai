@@ -78,7 +78,7 @@ class AnalysisApiTests extends AnalysisTestSupport {
         analyze(answer(codes));
 
         assertThat(llm.requests.get(0).system().length() + llm.requests.get(0).user().length())
-                .isBetween(63_000, 80_000);
+                .isBetween(63_000, 200_000);
     }
 
     /** Numbers with gaps, as after deletions. */

@@ -26,4 +26,12 @@ interface ApprovalRecordRepository extends Repository<ApprovalRecord, UUID> {
                 AND r.action = com.insectwood.devflow.workflow.ApprovalAction.APPROVE
             """)
     Optional<UUID> findApprover(UUID deliverableId, int roundNo, int stepNo);
+
+    /** The comment of the rejection that ended one round; a round is rejected at most once. */
+    @Query("""
+            SELECT r.comment FROM ApprovalRecord r
+            WHERE r.deliverableId = :deliverableId AND r.roundNo = :roundNo
+                AND r.action = com.insectwood.devflow.workflow.ApprovalAction.REJECT
+            """)
+    Optional<String> findRejectionComment(UUID deliverableId, int roundNo);
 }

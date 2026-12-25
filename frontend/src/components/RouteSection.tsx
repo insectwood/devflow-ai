@@ -66,6 +66,11 @@ export default function RouteSection({ projectId, phase, deliverableId, members,
           </Link>
         </p>
       )}
+      {phase.type === 'BASIC_DESIGN' && (
+        <p>
+          <Link to={`/projects/${projectId}/design`}>{t('design.open')}</Link>
+        </p>
+      )}
       <ErrorList errors={errors} />
       {saved && <p role="status">{t('route.saved')}</p>}
       <form onSubmit={save}>

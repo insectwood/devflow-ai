@@ -39,7 +39,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/login", "/projects/*",
                                 "/projects/*/requirements", "/projects/*/agent-runs",
-                                "/projects/*/deliverables/*")
+                                "/projects/*/deliverables/*", "/projects/*/design", "/projects/*/designs/*")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
                         .requestMatchers("/api/**").authenticated()
