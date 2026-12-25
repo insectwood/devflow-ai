@@ -32,11 +32,8 @@ class ApprovalGateTests extends ApprovalTestSupport {
 
     @Test
     void tc085_recordsOfTheBasicDesignHoldTheDocument() throws Exception {
-        analyze(answer("REQ-001"));
-        // Generating a design document arrives in the next slice
-        String document = uuid();
-        jdbc.update("UPDATE deliverables SET current_design_document_id = ?::uuid WHERE id = ?::uuid", document,
-                design);
+        analyzeAndAdopt();
+        String document = generateDesign();
 
         JsonNode submitted = ok(submit(pm, design));
         assertThat(submitted.get("current_design_document_id").asString()).isEqualTo(document);
@@ -51,10 +48,23 @@ class ApprovalGateTests extends ApprovalTestSupport {
         assertThat(ok(get(pm, deliverablePath(design) + "/approval-records")))
                 .hasSize(7)
                 .allSatisfy(r -> assertThat(r.get("design_document_id").asString()).isEqualTo(document));
-        assertThat(requirementStatuses()).containsOnly("ANALYZED");
+        assertThat(requirementStatuses()).containsOnly("APPROVED");
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM deliverable_snapshot_items WHERE deliverable_id = ?::uuid", Integer.class,
                 design)).isZero();
+    }
+
+    /** A real document: the foreign key added in S7 refuses a made-up ID. */
+    private String generateDesign() throws Exception {
+        ok(submit(pm, requirements));
+        ok(approve(pm, requirements));
+        ok(approve(pmo, requirements));
+        ok(approve(customer, requirements));
+        llm.answer("""
+                {"items":[{"type":"SCR","title":"画面","body":"内容","requirement_codes":["REQ-001"]}]}""");
+        HttpResponse<String> response = call(pm, "POST", "/api/projects/" + project + "/design-runs", null);
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        return body(response).get("id").asString();
     }
 
     @Test

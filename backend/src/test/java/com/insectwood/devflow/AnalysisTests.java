@@ -54,7 +54,7 @@ class AnalysisTests extends AnalysisTestSupport {
                 .containsEntry("purpose", "REQUIREMENT_ANALYSIS")
                 .containsEntry("agent_type", "REQUIREMENT");
         assertThat(runs().get(0).get("input_summary").toString())
-                .startsWith("プロンプトv0.1、要件2件（REQ-001〜REQ-002）、");
+                .startsWith("プロンプトv0.2、要件2件（REQ-001〜REQ-002）、");
         assertThat(llm.requests.get(0).system())
                 .startsWith("You are a systems analyst")
                 .doesNotContain("History");

@@ -68,4 +68,24 @@ public class SnapshotItem {
         this.acceptanceConditions = requirement.acceptanceConditions();
         this.createdAt = now.truncatedTo(ChronoUnit.MICROS);
     }
+
+    UUID getRequirementId() {
+        return requirementId;
+    }
+
+    String getTitle() {
+        return title;
+    }
+
+    RequirementCategory getCategory() {
+        return category;
+    }
+
+    String getOriginalText() {
+        return originalText;
+    }
+
+    List<String> getAcceptanceConditions() {
+        return List.copyOf(acceptanceConditions);
+    }
 }

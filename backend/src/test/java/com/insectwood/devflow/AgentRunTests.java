@@ -149,12 +149,12 @@ class AgentRunTests extends AgentTestSupport {
 
     @Test
     void tc045_anOversizedPromptIsNotSent() throws Exception {
-        agent.padding = 80_000;
+        agent.padding = 200_000;
 
         HttpResponse<String> response = startRun();
 
         assertError(response, 400, "INPUT_TOO_LARGE");
-        assertThat(body(response).get("details").get("limit").asInt()).isEqualTo(80_000);
+        assertThat(body(response).get("details").get("limit").asInt()).isEqualTo(200_000);
         assertThat(llm.requests).isEmpty();
         assertThat(result(runId()))
                 .containsEntry("status", "REJECTED_LIMIT")
@@ -165,7 +165,7 @@ class AgentRunTests extends AgentTestSupport {
     @Test
     void tc045_anOversizedRetryFailsTheRun() throws Exception {
         llm.then(request -> {
-            agent.padding = 80_000;
+            agent.padding = 200_000;
             return ScriptedLlm.response("not json");
         });
 

@@ -1,6 +1,7 @@
 package com.insectwood.devflow.web;
 
 import com.insectwood.devflow.agent.analysis.AnalysisService;
+import com.insectwood.devflow.agent.design.DesignService;
 import com.insectwood.devflow.audit.AgentRunQueryService;
 import com.insectwood.devflow.project.ProjectAccess;
 import com.insectwood.devflow.requirement.RequirementService;
@@ -22,8 +23,11 @@ class WebConfig implements WebMvcConfigurer {
 
     private final ApprovalQueryService deliverables;
 
+    private final DesignService designs;
+
     WebConfig(ProjectAccess access, RequirementService requirements, AgentRunQueryService agentRuns,
-            AnalysisService analyses, ApprovalQueryService deliverables) {
+            AnalysisService analyses, ApprovalQueryService deliverables, DesignService designs) {
+        this.designs = designs;
         this.deliverables = deliverables;
         this.analyses = analyses;
         this.agentRuns = agentRuns;
@@ -33,11 +37,13 @@ class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new ProjectAccessInterceptor(access, requirements, agentRuns, analyses, deliverables))
+        registry.addInterceptor(new ProjectAccessInterceptor(access, requirements, agentRuns, analyses, deliverables,
+                        designs))
                 .addPathPatterns(ProjectAccessInterceptor.PROJECT_PATTERN,
                         ProjectAccessInterceptor.REQUIREMENT_PATTERN,
                         ProjectAccessInterceptor.AGENT_RUN_PATTERN,
                         ProjectAccessInterceptor.ANALYSIS_PATTERN,
-                        ProjectAccessInterceptor.DELIVERABLE_PATTERN);
+                        ProjectAccessInterceptor.DELIVERABLE_PATTERN,
+                        ProjectAccessInterceptor.DESIGN_PATTERN);
     }
 }

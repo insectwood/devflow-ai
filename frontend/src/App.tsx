@@ -1,7 +1,9 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import AgentRunPage from './pages/AgentRunPage'
 import DeliverablePage from './pages/DeliverablePage'
+import DesignPage from './pages/DesignPage'
 import LoginPage from './pages/LoginPage'
+import PastDesignPage from './pages/PastDesignPage'
 import ProjectListPage from './pages/ProjectListPage'
 import ProjectPage from './pages/ProjectPage'
 import RequirementPage from './pages/RequirementPage'
@@ -16,6 +18,8 @@ function App() {
         <Route path="/projects/:id/requirements" element={<RequirementPage />} />
         <Route path="/projects/:id/agent-runs" element={<AgentRunPage />} />
         <Route path="/projects/:id/deliverables/:deliverableId" element={<DeliverablePage />} />
+        <Route path="/projects/:id/design" element={<DesignPage />} />
+        <Route path="/projects/:id/designs/:designId" element={<PastDesignPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

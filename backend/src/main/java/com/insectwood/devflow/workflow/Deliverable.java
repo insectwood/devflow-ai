@@ -84,6 +84,12 @@ public class Deliverable {
         }
     }
 
+    /** The design under review must stay the one that was submitted. */
+    void changeDesign(UUID designDocumentId) {
+        requireSubmittable();
+        currentDesignDocumentId = designDocumentId;
+    }
+
     void submit() {
         requireSubmittable();
         status = DeliverableStatus.IN_REVIEW;

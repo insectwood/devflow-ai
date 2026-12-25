@@ -8,7 +8,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class SpaController {
 
     @GetMapping({"/login", "/projects/{id}", "/projects/{id}/requirements",
-            "/projects/{id}/agent-runs", "/projects/{id}/deliverables/{deliverableId}"})
+            "/projects/{id}/agent-runs", "/projects/{id}/deliverables/{deliverableId}",
+            "/projects/{id}/design", "/projects/{id}/designs/{designId}"})
     String index() {
         return "forward:/index.html";
     }
