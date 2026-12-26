@@ -28,6 +28,7 @@ import com.insectwood.devflow.project.DeliverableType;
 import com.insectwood.devflow.project.ProjectException;
 import com.insectwood.devflow.requirement.RequirementCategory;
 import com.insectwood.devflow.requirement.RequirementService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
@@ -36,6 +37,8 @@ import org.springframework.stereotype.Component;
 class RequirementAnalysisAgent implements Agent<RequirementAnalysisAgent.Input, RequirementAnalysisAgent.Output> {
 
     static final String PURPOSE = "REQUIREMENT_ANALYSIS";
+
+    private static final String PROMPT_PATH = "prompts/requirement-analysis.md";
 
     /** The leading comment of the prompt file: version and history, not sent to the model. */
     private static final Pattern HEADER = Pattern.compile("\\A<!--(.*?)-->\\s*", Pattern.DOTALL);
@@ -66,15 +69,23 @@ class RequirementAnalysisAgent implements Agent<RequirementAnalysisAgent.Input, 
     private final String promptVersion;
     private final String schema = resource("schemas/requirement-analysis.schema.json");
 
+    @Autowired
     RequirementAnalysisAgent(RequirementService requirements, DeliverableStatusPort deliverables,
             PromptData promptData, AnalysisFindingRepository findings, AcceptanceCandidateRepository candidates) {
+        this(requirements, deliverables, promptData, findings, candidates, PROMPT_PATH);
+    }
+
+    /** @param promptPath on the classpath. Only the evaluation passes another one, from a test (DES-FLW-007). */
+    RequirementAnalysisAgent(RequirementService requirements, DeliverableStatusPort deliverables,
+            PromptData promptData, AnalysisFindingRepository findings, AcceptanceCandidateRepository candidates,
+            String promptPath) {
         this.requirements = requirements;
         this.deliverables = deliverables;
         this.promptData = promptData;
         this.findings = findings;
         this.candidates = candidates;
 
-        String file = resource("prompts/requirement-analysis.md").replace("\r\n", "\n");
+        String file = resource(promptPath).replace("\r\n", "\n");
         Matcher header = HEADER.matcher(file);
         Matcher version = header.find() ? VERSION.matcher(header.group(1)) : null;
         if (version == null || !version.find()) {
