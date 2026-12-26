@@ -1,10 +1,11 @@
 # Traceability Matrix (DevFlow AI)
 
 - Document ID: traceability
-- Version: v1.10
-- Status: Approved (2026-12-26, approved on the Korean version)
+- Version: v1.11
+- Status: Approved (2026-12-27, approved on the Korean version)
 - Parent documents: 01-requirements v1.0, 02-basic-design v1.8
-- TCs not run: TC-104 and TC-105 (to be checked by the owner by eye)
+- TCs not run: none
+- TC-104 and TC-105: checked by eye by the owner on 2026-12-27 and passed. Check stack (fake AI), Chrome, 1280px and 390px, PM, PMO, customer and VIEWER. Saving while offline was also checked
 - TC-100 (live): run by the owner on 2026-12-26 and passed. For the numbers, see the S7 AI usage log
 - TC-040 and TC-070 (live): run by the owner on 2026-12-26 and passed. The output numbers of TC-040 were not kept. For the numbers of TC-070, see the S5 AI usage log
 
@@ -52,3 +53,4 @@
 | v1.8 | 2026-12-26 | Reflected S7: updated REQ-002, 005, 007~013 and NFR-003, 005, 006, 008, and the results of TC-040 and TC-070 (approved on the Korean version) | owner (insectwood) |
 | v1.9 | 2026-12-26 | Reflected the result of TC-100: updated REQ-005, 008, 013 (approved on the Korean version) | owner (insectwood) |
 | v1.10 | 2026-12-26 | Reflected S7.5: DES-SCR-011, TC-101~105 (approved on the Korean version) | owner (insectwood) |
+| v1.11 | 2026-12-27 | Reflected the results of the checks of TC-104 and TC-105 (approved on the Korean version) | owner (insectwood) |
