@@ -11,6 +11,7 @@ import ApprovalProgress from '../components/ApprovalProgress'
 import DeliverableContent from '../components/DeliverableContent'
 import DesignView from '../components/DesignView'
 import ErrorList from '../components/ErrorList'
+import { useIsCurrent } from '../components/useIsCurrent'
 import StatusBadge, { DELIVERABLE_TONE } from '../components/StatusBadge'
 import { useRefreshOnReturn } from '../components/useRefreshOnReturn'
 import { confirmKey } from '../logic/approval'
@@ -54,20 +55,32 @@ export default function DeliverablePage() {
     setLoadErrors([])
   }, [])
 
+  const isCurrent = useIsCurrent(deliverableId)
+
   const load = useCallback(
     () =>
-      readThis().then(show, (e: unknown) => {
-        if (isUnauthenticated(e)) {
-          navigate('/login', { replace: true })
-          return
-        }
-        // What is shown stays, with what is being typed, unless it no longer exists for this user
-        if (e instanceof ApiError && e.status === 404) {
-          setData(undefined)
-        }
-        setLoadErrors(errorMessages(e))
-      }),
-    [readThis, show, navigate],
+      readThis().then(
+        (found) => {
+          if (isCurrent(deliverableId)) {
+            show(found)
+          }
+        },
+        (e: unknown) => {
+          if (isUnauthenticated(e)) {
+            navigate('/login', { replace: true })
+            return
+          }
+          if (!isCurrent(deliverableId)) {
+            return
+          }
+          // What is shown stays, with what is being typed, unless it no longer exists for this user
+          if (e instanceof ApiError && e.status === 404) {
+            setData(undefined)
+          }
+          setLoadErrors(errorMessages(e))
+        },
+      ),
+    [deliverableId, readThis, show, navigate, isCurrent],
   )
 
   useEffect(() => {

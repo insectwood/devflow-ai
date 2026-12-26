@@ -6,6 +6,7 @@ import { getProject, type ProjectDetail } from '../api/projects'
 import { createRequirement, listRequirements, type Requirement } from '../api/requirements'
 import AnalysisSection from '../components/AnalysisSection'
 import ErrorList from '../components/ErrorList'
+import { useIsCurrent } from '../components/useIsCurrent'
 import RequirementForm from '../components/RequirementForm'
 import RequirementItem from '../components/RequirementItem'
 import { useAction } from '../components/useAction'
@@ -33,20 +34,32 @@ export default function RequirementPage() {
     setLoadErrors([])
   }, [])
 
+  const isCurrent = useIsCurrent(id)
+
   const load = useCallback(
     () =>
-      read().then(show, (e: unknown) => {
-        if (isUnauthenticated(e)) {
-          navigate('/login', { replace: true })
-          return
-        }
-        // What is shown stays, with what is being typed, unless it no longer exists for this user
-        if (e instanceof ApiError && e.status === 404) {
-          setData(undefined)
-        }
-        setLoadErrors(errorMessages(e))
-      }),
-    [read, show, navigate],
+      read().then(
+        (found) => {
+          if (isCurrent(id)) {
+            show(found)
+          }
+        },
+        (e: unknown) => {
+          if (isUnauthenticated(e)) {
+            navigate('/login', { replace: true })
+            return
+          }
+          if (!isCurrent(id)) {
+            return
+          }
+          // What is shown stays, with what is being typed, unless it no longer exists for this user
+          if (e instanceof ApiError && e.status === 404) {
+            setData(undefined)
+          }
+          setLoadErrors(errorMessages(e))
+        },
+      ),
+    [id, read, show, navigate, isCurrent],
   )
 
   useEffect(() => {

@@ -13,6 +13,7 @@ import { errorMessages, isUnauthenticated } from '../api/errors'
 import { getProject, type ProjectDetail } from '../api/projects'
 import DesignView from '../components/DesignView'
 import ErrorList from '../components/ErrorList'
+import { useIsCurrent } from '../components/useIsCurrent'
 import { useRefreshOnReturn } from '../components/useRefreshOnReturn'
 import { t } from '../messages'
 import { formatNumber } from '../messages/format'
@@ -61,20 +62,32 @@ export default function DesignPage() {
     setLoadErrors([])
   }, [])
 
+  const isCurrent = useIsCurrent(id)
+
   const load = useCallback(
     () =>
-      readThis().then(show, (e: unknown) => {
-        if (isUnauthenticated(e)) {
-          navigate('/login', { replace: true })
-          return
-        }
-        // What is shown stays, with what is being typed, unless it no longer exists for this user
-        if (e instanceof ApiError && e.status === 404) {
-          setData(undefined)
-        }
-        setLoadErrors(errorMessages(e))
-      }),
-    [readThis, show, navigate],
+      readThis().then(
+        (found) => {
+          if (isCurrent(id)) {
+            show(found)
+          }
+        },
+        (e: unknown) => {
+          if (isUnauthenticated(e)) {
+            navigate('/login', { replace: true })
+            return
+          }
+          if (!isCurrent(id)) {
+            return
+          }
+          // What is shown stays, with what is being typed, unless it no longer exists for this user
+          if (e instanceof ApiError && e.status === 404) {
+            setData(undefined)
+          }
+          setLoadErrors(errorMessages(e))
+        },
+      ),
+    [id, readThis, show, navigate, isCurrent],
   )
 
   useEffect(() => {

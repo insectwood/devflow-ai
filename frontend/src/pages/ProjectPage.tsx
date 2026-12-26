@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { ApiError } from '../api/client'
 import { errorMessages, isUnauthenticated } from '../api/errors'
 import { getProject, listMembers, updateProject, type Member, type ProjectDetail } from '../api/projects'
 import ErrorList from '../components/ErrorList'
+import { useIsCurrent } from '../components/useIsCurrent'
 import { useHeader } from '../components/Layout'
 import MemberSection from '../components/MemberSection'
 import ProjectForm from '../components/ProjectForm'
@@ -14,17 +16,23 @@ import { t } from '../messages'
 export default function ProjectPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const [data, setData] = useState<{ project: ProjectDetail; members: Member[] }>()
+  const [loaded, setData] = useState<{ project: ProjectDetail; members: Member[] }>()
+  const data = loaded?.project.id === id ? loaded : undefined
   const [loadErrors, setLoadErrors] = useState<string[]>([])
   const [saved, setSaved] = useState(false)
   const { busy, errors, run } = useAction()
   const { refreshHeader } = useHeader()
+
+  const isCurrent = useIsCurrent(id)
 
   // Also called after every change: my own roles may be different then.
   const load = useCallback(
     () =>
       Promise.all([getProject(id), listMembers(id)]).then(
         ([project, members]) => {
+          if (!isCurrent(id)) {
+            return
+          }
           setData({ project, members })
           setLoadErrors([])
           // The header shows the project name and my roles
@@ -33,13 +41,19 @@ export default function ProjectPage() {
         (e: unknown) => {
           if (isUnauthenticated(e)) {
             navigate('/login', { replace: true })
-          } else {
-            setData(undefined)
-            setLoadErrors(errorMessages(e))
+            return
           }
+          if (!isCurrent(id)) {
+            return
+          }
+          // What is shown stays, with what is being typed, unless it no longer exists for this user
+          if (e instanceof ApiError && e.status === 404) {
+            setData(undefined)
+          }
+          setLoadErrors(errorMessages(e))
         },
       ),
-    [id, navigate, refreshHeader],
+    [id, navigate, refreshHeader, isCurrent],
   )
 
   useEffect(() => {
