@@ -37,7 +37,7 @@ export default function ProjectForm({ initialName = '', initialDescription = '',
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} disabled={disabled} rows={3} />
         </label>
       </p>
-      <button type="submit" disabled={disabled}>
+      <button type="submit" className="primary" disabled={disabled}>
         {submitLabel}
       </button>
     </form>

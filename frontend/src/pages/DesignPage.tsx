@@ -13,6 +13,8 @@ import { errorMessages, isUnauthenticated } from '../api/errors'
 import { getProject, type ProjectDetail } from '../api/projects'
 import DesignView from '../components/DesignView'
 import ErrorList from '../components/ErrorList'
+import { useIsCurrent } from '../components/useIsCurrent'
+import { useRefreshOnReturn } from '../components/useRefreshOnReturn'
 import { t } from '../messages'
 import { formatNumber } from '../messages/format'
 
@@ -44,7 +46,8 @@ async function read(projectId: string): Promise<Data> {
 export default function DesignPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const [data, setData] = useState<Data>()
+  const [loaded, setData] = useState<Data>()
+  const data = loaded?.project.id === id ? loaded : undefined
   const [loadErrors, setLoadErrors] = useState<string[]>([])
   const [errors, setErrors] = useState<string[]>([])
   const [failed, setFailed] = useState(false)
@@ -52,28 +55,53 @@ export default function DesignPage() {
   const [running, setRunning] = useState(false)
   const [seconds, setSeconds] = useState(0)
 
+  const readThis = useCallback(() => read(id), [id])
+
+  const show = useCallback((found: Data) => {
+    setData(found)
+    setLoadErrors([])
+  }, [])
+
+  const isCurrent = useIsCurrent(id)
+
   const load = useCallback(
     () =>
-      read(id).then(
+      readThis().then(
         (found) => {
-          setData(found)
-          setLoadErrors([])
+          if (isCurrent(id)) {
+            show(found)
+          }
         },
         (e: unknown) => {
           if (isUnauthenticated(e)) {
             navigate('/login', { replace: true })
-          } else {
-            setData(undefined)
-            setLoadErrors(errorMessages(e))
+            return
           }
+          if (!isCurrent(id)) {
+            return
+          }
+          // What is shown stays, with what is being typed, unless it no longer exists for this user
+          if (e instanceof ApiError && e.status === 404) {
+            setData(undefined)
+          }
+          setLoadErrors(errorMessages(e))
         },
       ),
-    [id, navigate],
+    [id, readThis, show, navigate, isCurrent],
   )
 
   useEffect(() => {
     void load()
   }, [load])
+
+  useRefreshOnReturn(readThis, {
+    enabled: (!!data || loadErrors.length > 0) && !running,
+    apply: show,
+    onGone: (gone) => {
+      setData(undefined)
+      setLoadErrors(gone)
+    },
+  })
 
   useEffect(() => {
     if (!running) {
@@ -113,20 +141,14 @@ export default function DesignPage() {
 
   return (
     <main>
-      <p>
-        <Link to={`/projects/${id}`}>{t('deliverable.back')}</Link>
-      </p>
       <ErrorList errors={loadErrors} />
       {!data ? (
         loadErrors.length === 0 && <p>{t('common.loading')}</p>
       ) : (
         <>
           <h1>{t('design.page_title')}</h1>
-          <p>
-            <Link to={`/projects/${id}/deliverables/${data.design.id}`}>{t('deliverable.open')}</Link>
-          </p>
           {!passed && (
-            <section role="note">
+            <section role="note" className="notice">
               <p>{t(data.requirements.status === 'IN_REVIEW' ? 'gate.IN_REVIEW' : 'gate.NOT_SUBMITTED')}</p>
               <p>
                 {t('phase.remaining_steps')}:{' '}
@@ -137,21 +159,23 @@ export default function DesignPage() {
               </p>
             </section>
           )}
-          {data.design.status !== 'DRAFT' && <p role="note">{t('design.locked')}</p>}
+          {data.design.status !== 'DRAFT' && (
+            <p role="note" className="notice">
+              {t('design.locked')}
+            </p>
+          )}
           {rejection && data.design.status === 'DRAFT' && (
-            <section role="note">
+            <section role="note" className="notice">
               <p>{t('design.rejection_used')}:</p>
-              <p style={{ whiteSpace: 'pre-wrap' }}>{rejection}</p>
+              <p className="pre-wrap">{rejection}</p>
             </section>
           )}
-          <form onSubmit={(e) => void generate(e)}>
+          <form onSubmit={(e) => void generate(e)} className="card">
             <p>
               <label>
                 {t('design.instructions')}
-                <br />
                 <textarea
                   rows={4}
-                  cols={60}
                   maxLength={INSTRUCTIONS_MAX}
                   value={instructions}
                   disabled={!canGenerate}
@@ -159,12 +183,12 @@ export default function DesignPage() {
                 />
               </label>
             </p>
-            <button type="submit" disabled={!canGenerate}>
+            <button type="submit" className="primary" disabled={!canGenerate}>
               {t(data.content ? 'design.regenerate' : 'design.generate')}
             </button>
           </form>
           {running && (
-            <p role="status">
+            <p role="status" className="running">
               {t('design.running')} {t('analysis.elapsed')}: {formatNumber(seconds)}
               {t('analysis.seconds')}
               <br />

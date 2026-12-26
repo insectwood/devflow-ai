@@ -7,7 +7,7 @@ import { formatDateTime, formatNumber } from '../messages/format'
 export default function ApprovalHistory({ projectId, records }: { projectId: string; records: ApprovalRecord[] }) {
   const rounds = [...new Set(records.map((record) => record.round_no))]
   return (
-    <section>
+    <section className="history">
       <h2>{t('deliverable.history')}</h2>
       {records.length === 0 && <p>{t('deliverable.history_none')}</p>}
       {rounds.map((round) => (
@@ -31,7 +31,7 @@ export default function ApprovalHistory({ projectId, records }: { projectId: str
                       </Link>
                     </>
                   )}
-                  {record.comment && <p style={{ whiteSpace: 'pre-wrap' }}>{record.comment}</p>}
+                  {record.comment && <p className="quote pre-wrap">{record.comment}</p>}
                 </li>
               ))}
           </ul>

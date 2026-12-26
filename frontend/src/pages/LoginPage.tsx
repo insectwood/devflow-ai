@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { login, signup } from '../api/auth'
 import { errorMessages } from '../api/errors'
+import ErrorList from '../components/ErrorList'
 import { t } from '../messages'
 
 /** DES-SCR-001: login and sign-up. */
@@ -47,17 +48,11 @@ export default function LoginPage() {
   const signingUp = mode === 'signup'
 
   return (
-    <main>
+    <main className="login card">
       <h1>{t('app.title')}</h1>
       <h2>{t(signingUp ? 'signup.title' : 'login.title')}</h2>
       {notice && <p role="status">{notice}</p>}
-      {errors.length > 0 && (
-        <ul role="alert">
-          {errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
-      )}
+      <ErrorList errors={errors} />
       <form onSubmit={submit}>
         <p>
           <label>
@@ -90,12 +85,12 @@ export default function LoginPage() {
             </label>
           </p>
         )}
-        <button type="submit" disabled={busy}>
+        <button type="submit" className="primary wide" disabled={busy}>
           {t(signingUp ? 'signup.submit' : 'login.submit')}
         </button>
       </form>
       <p>
-        <button type="button" onClick={() => switchMode(signingUp ? 'login' : 'signup')}>
+        <button type="button" className="link-button" onClick={() => switchMode(signingUp ? 'login' : 'signup')}>
           {t(signingUp ? 'signup.switch_to_login' : 'login.switch_to_signup')}
         </button>
       </p>

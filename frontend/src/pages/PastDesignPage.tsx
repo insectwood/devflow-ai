@@ -49,7 +49,11 @@ export default function PastDesignPage() {
       {shown && (
         <>
           <h1>{t('design.page_title')}</h1>
-          {!shown.design.current && <p role="note">{t('design.not_current')}</p>}
+          {!shown.design.current && (
+            <p role="note" className="notice">
+              {t('design.not_current')}
+            </p>
+          )}
           <DesignView content={shown} />
         </>
       )}

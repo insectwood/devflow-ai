@@ -1,60 +1,86 @@
-import type { Analysis, Severity } from '../api/analysis'
+import { Fragment } from 'react'
+import type { Analysis } from '../api/analysis'
 import type { Requirement } from '../api/requirements'
+import { groupFindings } from '../logic/findings'
 import { t, tCode } from '../messages'
-import { formatDateTime } from '../messages/format'
+import { formatDateTime, formatNumber } from '../messages/format'
 import CandidateGroup from './CandidateGroup'
-
-const SEVERITY_ORDER: Severity[] = ['ERROR', 'WARN', 'INFO']
+import StatusBadge, { SEVERITY_TONE } from './StatusBadge'
 
 interface Props {
   analysis: Analysis
   requirements: Requirement[]
   canChange: boolean
-  onSave: (requirementId: string, candidateIds: string[]) => void
+  onSave: (requirementId: string, candidateIds: string[]) => Promise<boolean>
 }
 
 /** DES-SCR-004: the result of one analysis (REQ-005). */
 export default function AnalysisResult({ analysis, requirements, canChange, onSave }: Props) {
-  const findings = [...analysis.findings].sort(
-    (a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity),
-  )
+  const groups = groupFindings(analysis.findings)
+  const withCriteria = requirements.filter((r) => r.acceptance_conditions.length > 0).length
 
   return (
     <section>
       <p>
         {t('analysis.finished_at')}: {formatDateTime(analysis.finished_at)}
       </p>
-      {analysis.model === 'fake' && <p role="note">{t('analysis.fake')}</p>}
-      {!analysis.latest && <p role="note">{t('analysis.not_latest')}</p>}
+      {analysis.model === 'fake' && (
+        <p role="note" className="notice">
+          {t('analysis.fake')}
+        </p>
+      )}
+      {!analysis.latest && (
+        <p role="note" className="notice">
+          {t('analysis.not_latest')}
+        </p>
+      )}
 
       <h3>{t('analysis.findings')}</h3>
-      {findings.length === 0 ? (
+      {groups.length === 0 ? (
         <p>{t('analysis.no_findings')}</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>{t('analysis.severity')}</th>
-              <th>{t('analysis.kind')}</th>
-              <th>{t('analysis.target')}</th>
-              <th>{t('analysis.description')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {findings.map((finding, index) => (
-              <tr key={index}>
-                <td>{tCode('severity', finding.severity)}</td>
-                <td>{tCode('finding_kind', finding.kind)}</td>
-                <td>
-                  {finding.requirement_codes.length === 0
-                    ? t('analysis.whole_project')
-                    : finding.requirement_codes.join(', ')}
-                </td>
-                <td>{finding.description}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        groups.map((group) => (
+          // Keyed by the run, so that another analysis starts with its own open group
+          <details key={`${analysis.run_id}:${group.severity}`} className="findings" open={group.open}>
+            <summary>
+              <StatusBadge tone={SEVERITY_TONE[group.severity]}>{tCode('severity', group.severity)}</StatusBadge>{' '}
+              <strong>
+                {formatNumber(group.findings.length)}
+                {t('analysis.count_unit')}
+              </strong>
+            </summary>
+            <div className="table-wrap">
+              <table className="findings-table">
+                <thead>
+                  <tr>
+                    <th>{t('analysis.kind')}</th>
+                    <th>{t('analysis.target')}</th>
+                    <th>{t('analysis.description')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {group.findings.map((finding, index) => (
+                    <tr key={index}>
+                      <td>{tCode('finding_kind', finding.kind)}</td>
+                      <td>
+                        {finding.requirement_codes.length === 0
+                          ? t('analysis.whole_project')
+                          : finding.requirement_codes.map((code, i) => (
+                              // A line may break between two codes, never inside one
+                              <Fragment key={code}>
+                                {i > 0 && ', '}
+                                <span className="nowrap">{code}</span>
+                              </Fragment>
+                            ))}
+                      </td>
+                      <td>{finding.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        ))
       )}
 
       <h3>{t('analysis.perspectives')}</h3>
@@ -66,6 +92,12 @@ export default function AnalysisResult({ analysis, requirements, canChange, onSa
       </ul>
 
       <h3>{t('analysis.candidates')}</h3>
+      <p>
+        <strong>
+          {t('analysis.criteria_set')} {formatNumber(withCriteria)} / {formatNumber(requirements.length)}
+          {t('analysis.count_unit')}
+        </strong>
+      </p>
       <p>{t('analysis.replace_note')}</p>
       {/* A deleted requirement is not in the list, so its candidates are not shown */}
       {requirements.map((requirement) => {
@@ -75,7 +107,7 @@ export default function AnalysisResult({ analysis, requirements, canChange, onSa
         }
         return (
           <CandidateGroup
-            key={`${analysis.run_id}:${requirement.id}:${own.map((c) => c.adopted).join()}`}
+            key={`${analysis.run_id}:${requirement.id}`}
             requirement={requirement}
             candidates={own}
             disabled={!canChange || !analysis.latest || requirement.status !== 'ANALYZED'}

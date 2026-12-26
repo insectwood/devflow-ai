@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
   adoptCandidates,
@@ -36,6 +36,14 @@ export default function AnalysisSection(props: Props) {
   const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [seconds, setSeconds] = useState(0)
+  // What is on the screen already: a failed re-read of it is not reported
+  const shownRun = useRef<string>(undefined)
+  const historyShown = useRef(false)
+
+  useEffect(() => {
+    shownRun.current = analysis?.run_id
+    historyShown.current = history !== undefined
+  })
 
   const loadHistory = useCallback(
     () =>
@@ -44,14 +52,19 @@ export default function AnalysisSection(props: Props) {
           setHistory(found)
           setSelected((current) => current ?? found[0]?.run_id)
         },
-        (e: unknown) => setErrors(errorMessages(e)),
+        (e: unknown) => {
+          if (!historyShown.current) {
+            setErrors(errorMessages(e))
+          }
+        },
       ),
     [projectId],
   )
 
+  // Read again with the requirements: someone else may have run an analysis. The selected one is kept.
   useEffect(() => {
     void loadHistory()
-  }, [loadHistory])
+  }, [loadHistory, requirements])
 
   // Read again when the requirements change: what is adopted depends on them
   useEffect(() => {
@@ -65,7 +78,11 @@ export default function AnalysisSection(props: Props) {
           setAnalysis(found)
         }
       },
-      (e: unknown) => setErrors(errorMessages(e)),
+      (e: unknown) => {
+        if (shownRun.current !== selected) {
+          setErrors(errorMessages(e))
+        }
+      },
     )
     return () => {
       stale = true
@@ -107,15 +124,17 @@ export default function AnalysisSection(props: Props) {
 
   async function save(requirementId: string, candidateIds: string[]) {
     if (!analysis) {
-      return
+      return false
     }
     reset()
     setSaving(true)
     try {
       setAnalysis(await adoptCandidates(analysis.run_id, requirementId, candidateIds))
+      return true
     } catch (e) {
       setErrors(errorMessages(e))
       await loadHistory()
+      return false
     } finally {
       await onChanged()
       setSaving(false)
@@ -123,15 +142,15 @@ export default function AnalysisSection(props: Props) {
   }
 
   return (
-    <>
+    <section id="analysis">
       <h2>{t('analysis.title')}</h2>
       <p>
-        <button type="button" disabled={!canChange || running || requirements.length === 0} onClick={() => void run()}>
+        <button type="button" className="primary" disabled={!canChange || running || requirements.length === 0} onClick={() => void run()}>
           {t('analysis.run')}
         </button>
       </p>
       {running && (
-        <p role="status">
+        <p role="status" className="running">
           {t('analysis.running')} {t('analysis.elapsed')}: {formatNumber(seconds)}
           {t('analysis.seconds')}
           <br />
@@ -166,9 +185,9 @@ export default function AnalysisSection(props: Props) {
           analysis={analysis}
           requirements={requirements}
           canChange={canChange && !running && !saving}
-          onSave={(requirementId, ids) => void save(requirementId, ids)}
+          onSave={save}
         />
       )}
-    </>
+    </section>
   )
 }

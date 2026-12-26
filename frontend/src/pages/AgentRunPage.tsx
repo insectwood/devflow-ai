@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { listAgentRuns, type AgentRun } from '../api/agentRuns'
 import { errorMessages, isUnauthenticated } from '../api/errors'
 import AgentRunItem from '../components/AgentRunItem'
@@ -32,9 +32,6 @@ export default function AgentRunPage() {
 
   return (
     <main>
-      <p>
-        <Link to={`/projects/${id}`}>{t('run.back')}</Link>
-      </p>
       <h1>{t('run.page_title')}</h1>
       <ErrorList errors={loadErrors} />
       {!runs ? (

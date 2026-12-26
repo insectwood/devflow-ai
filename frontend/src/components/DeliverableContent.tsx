@@ -7,14 +7,14 @@ export default function DeliverableContent({ requirements }: { requirements: Req
     return <p>{t('requirement.none')}</p>
   }
   return requirements.map(({ id, code, title, category, original_text, acceptance_conditions }) => (
-    <article key={id}>
+    <article key={id} className="card">
       <h3>
         {code} {title}
       </h3>
       <p>
         {t('requirement.category')}: {t(`category.${category}`)}
       </p>
-      <p style={{ whiteSpace: 'pre-wrap' }}>{original_text}</p>
+      <p className="pre-wrap">{original_text}</p>
       <p>{t('requirement.acceptance_conditions')}:</p>
       {acceptance_conditions.length === 0 ? (
         <p>{t('requirement.not_set')}</p>

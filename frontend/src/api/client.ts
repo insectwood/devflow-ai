@@ -21,8 +21,27 @@ function csrfToken(): string | undefined {
   return entry && decodeURIComponent(entry.slice('XSRF-TOKEN='.length))
 }
 
+let writesStarted = 0
+let writesPending = 0
+
+/** The state-changing requests of this page: a screen is not read again around them. */
+export const writeState = () => ({ started: writesStarted, pending: writesPending })
+
 /** Same-origin JSON request. State-changing requests carry the CSRF header (DES-FLW-006). */
 export async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  if (method === 'GET') {
+    return send<T>(method, path, body)
+  }
+  writesStarted += 1
+  writesPending += 1
+  try {
+    return await send<T>(method, path, body)
+  } finally {
+    writesPending -= 1
+  }
+}
+
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {}
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'

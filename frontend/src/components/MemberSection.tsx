@@ -27,9 +27,10 @@ export default function MemberSection({ projectId, members, canEdit, onChanged }
   }
 
   return (
-    <section>
+    <section className="card">
       <h2>{t('member.title')}</h2>
       <ErrorList errors={errors} />
+      <div className="table-wrap">
       <table>
         <thead>
           <tr>
@@ -49,6 +50,7 @@ export default function MemberSection({ projectId, members, canEdit, onChanged }
                     {t(`role.${r}`)}{' '}
                     <button
                       type="button"
+                      className="small"
                       disabled={!canEdit || busy}
                       aria-label={`${member.display_name}: ${t(`role.${r}`)} ${t('member.remove')}`}
                       onClick={() =>
@@ -67,7 +69,8 @@ export default function MemberSection({ projectId, members, canEdit, onChanged }
           ))}
         </tbody>
       </table>
-      <form onSubmit={add}>
+      </div>
+      <form onSubmit={add} className="inline-form">
         <label>
           {t('field.login_id')}{' '}
           <input value={loginId} onChange={(e) => setLoginId(e.target.value)} disabled={!canEdit} required />
@@ -82,7 +85,7 @@ export default function MemberSection({ projectId, members, canEdit, onChanged }
             ))}
           </select>
         </label>{' '}
-        <button type="submit" disabled={!canEdit || busy}>
+        <button type="submit" className="primary" disabled={!canEdit || busy}>
           {t('member.add')}
         </button>
       </form>

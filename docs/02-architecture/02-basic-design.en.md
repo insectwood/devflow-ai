@@ -1,8 +1,8 @@
 # Basic Design Document (DevFlow AI)
 
 - Document ID: 02-basic-design
-- Version: v1.7
-- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25; v1.6 and v1.7 changes approved 2026-12-26)
+- Version: v1.8
+- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25; v1.6, v1.7 and v1.8 changes approved 2026-12-26)
 - Parent document: 01-requirements v1.0 (approved)
 - Related ADRs: ADR-0001 (theme), ADR-0002 (LLM access), ADR-0003 (workflow engine), ADR-0004 (tech stack)
 
@@ -69,8 +69,9 @@ UI text is Japanese and is separated into message files (`messages_ja`, `message
 | DES-SCR-006 | Approval | Target deliverable, route progress, submit/approve/reject (差戻し, with comment), history | REQ-007, 009, 010 |
 | DES-SCR-007 | Design document view | Generate/regenerate (with additional instructions), design items, traceability table (unmapped items highlighted) | REQ-008, 013 |
 | DES-SCR-009 | AI run log | Run list; status, tokens and validation result per attempt | REQ-011, 012 |
+| DES-SCR-011 | Common header and menu | Application name, project name, user name and roles, logout, menu to move between the screens of a project (not on the login screen) | REQ-001, 002, 003 |
 
-Common: buttons the user has no permission for are disabled, not hidden. The server always makes the final permission decision.
+Common: buttons the user has no permission for are disabled, not hidden. On the approval screen (DES-SCR-006), however, operations that do not fit the status of the deliverable are not shown. The server always makes the final permission decision.
 
 ## 4. API design (DES-API)
 ### 4.1 Common rules
@@ -432,3 +433,4 @@ Among the scope reduction proposals, dropping the `en` message file was not adop
 | v1.5 | 2026-12-25 | Reflected the S5 detailed design: added `seq` to DES-DB-008 and 009, removed `adopted` from DES-DB-009 (derived from the acceptance criteria of the requirement), added to DES-FLW-002 the refusal of adoption for a requirement changed after the analysis, finalized the analysis schema in section 7, added NO_REQUIREMENTS, ANALYSIS_NOT_LATEST and REQUIREMENT_NOT_ANALYZED to section 8, and stated in DES-FLW-001 where run-time prompts live (approved on the Korean version) | owner (insectwood) |
 | v1.6 | 2026-12-26 | Reflected the S6 detailed design: added to 4.1 the exception to the access rule for the approve and reject URLs, to DES-DB-012 the unique constraint (which replaces the history index of 5.3), to DES-FLW-004 test case 6 of segregation of duties, and to section 8 NOT_IN_REVIEW and the details format of SUBMIT_PRECONDITION_FAILED (approved on the Korean version) | owner (insectwood) |
 | v1.7 | 2026-12-26 | Reflected the S7 detailed design: fixed the limits and stated the limitation of the input cap in section 1, added to 2.3 the agent -> workflow dependency, `project_id` to the response of DES-API-032, `additional_instructions` to DES-DB-016, the exception to the common data rule to DES-FLW-001, the inputs of DES-FLW-005, finalized the design schema in section 7 and fixed DQ-010 (approved on the Korean version) | owner (insectwood) |
+| v1.8 | 2026-12-26 | Reflected the S7.5 detailed design: added DES-SCR-011 to section 3; the approval screen does not show operations that do not fit the status of the deliverable (approved on the Korean version) | owner (insectwood) |
