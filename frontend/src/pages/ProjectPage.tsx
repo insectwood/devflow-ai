@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { listDeliverables, type DeliverableSummary } from '../api/deliverables'
+import { useNavigate, useParams } from 'react-router'
 import { errorMessages, isUnauthenticated } from '../api/errors'
 import { getProject, listMembers, updateProject, type Member, type ProjectDetail } from '../api/projects'
 import ErrorList from '../components/ErrorList'
+import { useHeader } from '../components/Layout'
 import MemberSection from '../components/MemberSection'
 import ProjectForm from '../components/ProjectForm'
 import RouteSection from '../components/RouteSection'
@@ -14,18 +14,21 @@ import { t } from '../messages'
 export default function ProjectPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const [data, setData] = useState<{ project: ProjectDetail; members: Member[]; deliverables: DeliverableSummary[] }>()
+  const [data, setData] = useState<{ project: ProjectDetail; members: Member[] }>()
   const [loadErrors, setLoadErrors] = useState<string[]>([])
   const [saved, setSaved] = useState(false)
   const { busy, errors, run } = useAction()
+  const { refreshHeader } = useHeader()
 
   // Also called after every change: my own roles may be different then.
   const load = useCallback(
     () =>
-      Promise.all([getProject(id), listMembers(id), listDeliverables(id)]).then(
-        ([project, members, deliverables]) => {
-          setData({ project, members, deliverables })
+      Promise.all([getProject(id), listMembers(id)]).then(
+        ([project, members]) => {
+          setData({ project, members })
           setLoadErrors([])
+          // The header shows the project name and my roles
+          refreshHeader()
         },
         (e: unknown) => {
           if (isUnauthenticated(e)) {
@@ -36,7 +39,7 @@ export default function ProjectPage() {
           }
         },
       ),
-    [id, navigate],
+    [id, navigate, refreshHeader],
   )
 
   useEffect(() => {
@@ -47,9 +50,6 @@ export default function ProjectPage() {
 
   return (
     <main>
-      <p>
-        <Link to="/">{t('project.back')}</Link>
-      </p>
       <ErrorList errors={loadErrors} />
       {!data ? (
         loadErrors.length === 0 && <p>{t('common.loading')}</p>
@@ -59,37 +59,32 @@ export default function ProjectPage() {
           <p>
             {t('project.my_roles')}: {data.project.my_roles.map((role) => t(`role.${role}`)).join(', ')}
           </p>
-          <p>
-            <Link to={`/projects/${id}/requirements`}>{t('requirement.page_title')}</Link>
-          </p>
-          <p>
-            <Link to={`/projects/${id}/agent-runs`}>{t('run.page_title')}</Link>
-          </p>
-          <h2>{t('project.edit_title')}</h2>
-          <ErrorList errors={errors} />
-          {saved && <p role="status">{t('project.saved')}</p>}
-          <ProjectForm
-            key={`${data.project.name}\n${data.project.description}`}
-            initialName={data.project.name}
-            initialDescription={data.project.description}
-            submitLabel={t('project.save')}
-            disabled={!canEdit || busy}
-            onSubmit={(name, description) => {
-              setSaved(false)
-              void run(async () => {
-                await updateProject(id, name, description)
-                await load()
-                setSaved(true)
-              })
-            }}
-          />
+          <section className="card">
+            <h2>{t('project.edit_title')}</h2>
+            <ErrorList errors={errors} />
+            {saved && <p role="status">{t('project.saved')}</p>}
+            <ProjectForm
+              key={`${data.project.name}\n${data.project.description}`}
+              initialName={data.project.name}
+              initialDescription={data.project.description}
+              submitLabel={t('project.save')}
+              disabled={!canEdit || busy}
+              onSubmit={(name, description) => {
+                setSaved(false)
+                void run(async () => {
+                  await updateProject(id, name, description)
+                  await load()
+                  setSaved(true)
+                })
+              }}
+            />
+          </section>
           <h2>{t('route.title')}</h2>
           {data.project.phases.map((phase) => (
             <RouteSection
               key={phase.type}
               projectId={id}
               phase={phase}
-              deliverableId={data.deliverables.find((deliverable) => deliverable.type === phase.type)?.id}
               members={data.members}
               canEdit={canEdit}
               onChanged={load}

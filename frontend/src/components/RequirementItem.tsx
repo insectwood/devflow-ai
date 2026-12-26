@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { deleteRequirement, updateRequirement, type Requirement } from '../api/requirements'
 import { t } from '../messages'
+import CriteriaBadge from './CriteriaBadge'
 import ErrorList from './ErrorList'
 import RequirementForm from './RequirementForm'
+import StatusBadge, { REQUIREMENT_TONE } from './StatusBadge'
 import { useAction } from './useAction'
 
 interface Props {
@@ -18,19 +20,19 @@ export default function RequirementItem({ requirement, canChange, onChanged }: P
   const { id, code, title, category, original_text, acceptance_conditions, status } = requirement
 
   return (
-    <article>
+    <article className="card">
       <h3>
         {code} {title}
       </h3>
       <p>
         {t('requirement.category')}: {t(`category.${category}`)} / {t('phase.status')}:{' '}
-        {t(`requirement_status.${status}`)}
+        <StatusBadge tone={REQUIREMENT_TONE[status]}>{t(`requirement_status.${status}`)}</StatusBadge>
       </p>
-      <p style={{ whiteSpace: 'pre-wrap' }}>{original_text}</p>
-      <p>{t('requirement.acceptance_conditions')}:</p>
-      {acceptance_conditions.length === 0 ? (
-        <p>{t('requirement.not_set')}</p>
-      ) : (
+      <p className="pre-wrap">{original_text}</p>
+      <p>
+        {t('requirement.acceptance_conditions')}: <CriteriaBadge conditions={acceptance_conditions} />
+      </p>
+      {acceptance_conditions.length > 0 && (
         <ul>
           {acceptance_conditions.map((condition, index) => (
             <li key={index}>{condition}</li>

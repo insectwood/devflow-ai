@@ -3,6 +3,7 @@ import { getAgentRun, type AgentRun, type AgentRunDetail } from '../api/agentRun
 import { t, tCode } from '../messages'
 import { formatDateTime, formatNumber } from '../messages/format'
 import ErrorList from './ErrorList'
+import StatusBadge, { runTone } from './StatusBadge'
 import { useAction } from './useAction'
 
 const tokens = (value: number | null) => (value === null ? t('run.unknown') : formatNumber(value))
@@ -22,12 +23,12 @@ export default function AgentRunItem({ run }: { run: AgentRun }) {
   }
 
   return (
-    <article>
+    <article className="card">
       <h2>
         {formatDateTime(run.started_at)} {tCode('purpose', run.purpose)}
       </h2>
       <p>
-        {t('run.status')}: {tCode('run_status', run.status)}
+        {t('run.status')}: <StatusBadge tone={runTone(run.status)}>{tCode('run_status', run.status)}</StatusBadge>
         {run.reason_code && ` (${tCode('run_reason', run.reason_code)})`}
       </p>
       <p>
@@ -53,7 +54,8 @@ export default function AgentRunItem({ run }: { run: AgentRun }) {
           {detail.attempts.length === 0 ? (
             <p>{t('run.no_attempts')}</p>
           ) : (
-            <table>
+            <div className="table-wrap">
+            <table className="attempt-table">
               <thead>
                 <tr>
                   <th>{t('run.attempt_no')}</th>
@@ -80,6 +82,7 @@ export default function AgentRunItem({ run }: { run: AgentRun }) {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
           {detail.output_hidden ? (
             <p>{t('run.output_hidden')}</p>
@@ -87,7 +90,7 @@ export default function AgentRunItem({ run }: { run: AgentRun }) {
             detail.output !== null && (
               <>
                 <p>{t('run.output')}:</p>
-                <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(detail.output, null, 2)}</pre>
+                <pre className="pre-wrap">{JSON.stringify(detail.output, null, 2)}</pre>
               </>
             )
           )}

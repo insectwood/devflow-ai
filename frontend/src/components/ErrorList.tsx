@@ -3,7 +3,7 @@ export default function ErrorList({ errors }: { errors: string[] }) {
     return null
   }
   return (
-    <ul role="alert">
+    <ul role="alert" className="errors">
       {errors.map((error) => (
         <li key={error}>{error}</li>
       ))}

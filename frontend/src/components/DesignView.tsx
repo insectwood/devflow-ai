@@ -1,6 +1,7 @@
 import { ITEM_TYPES, type DesignContent } from '../api/designs'
 import { t } from '../messages'
 import { formatDateTime, formatNumber } from '../messages/format'
+import StatusBadge from './StatusBadge'
 
 /** DES-SCR-007: one design document and its traceability table, read-only (REQ-008, REQ-013). */
 export default function DesignView({ content }: { content: DesignContent }) {
@@ -12,11 +13,15 @@ export default function DesignView({ content }: { content: DesignContent }) {
       <p>
         {t('design.created_at')}: {formatDateTime(design.created_at)}
       </p>
-      {design.model === 'fake' && <p role="note">{t('design.fake')}</p>}
+      {design.model === 'fake' && (
+        <p role="note" className="notice">
+          {t('design.fake')}
+        </p>
+      )}
       {design.additional_instructions && (
         <>
           <p>{t('design.instructions_used')}:</p>
-          <p style={{ whiteSpace: 'pre-wrap' }}>{design.additional_instructions}</p>
+          <p className="quote pre-wrap">{design.additional_instructions}</p>
         </>
       )}
 
@@ -30,7 +35,8 @@ export default function DesignView({ content }: { content: DesignContent }) {
           t('design.all_mapped')
         )}
       </p>
-      <table>
+      <div className="table-wrap">
+      <table className="trace-table">
         <thead>
           <tr>
             <th>{t('design.requirement')}</th>
@@ -53,13 +59,14 @@ export default function DesignView({ content }: { content: DesignContent }) {
                     </div>
                   ))
                 ) : (
-                  <strong>{t('design.unmapped')}</strong>
+                  <StatusBadge tone="error">{t('design.unmapped')}</StatusBadge>
                 )}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
 
       {ITEM_TYPES.map((type) => {
         const items = design.items.filter((item) => item.type === type)
@@ -70,11 +77,11 @@ export default function DesignView({ content }: { content: DesignContent }) {
           <section key={type}>
             <h3>{t(`item_type.${type}`)}</h3>
             {items.map((item) => (
-              <article key={item.code}>
+              <article key={item.code} className="card">
                 <h4>
                   {item.code} {item.title}
                 </h4>
-                <p style={{ whiteSpace: 'pre-wrap' }}>{item.body}</p>
+                <p className="pre-wrap">{item.body}</p>
                 <p>
                   {t('design.based_on')}: {item.requirement_codes.join(', ')}
                 </p>

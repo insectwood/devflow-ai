@@ -64,7 +64,7 @@ export default function RequirementForm({ initial = EMPTY, submitLabel, disabled
           />
         </label>
       </p>
-      <button type="submit" disabled={disabled}>
+      <button type="submit" className="primary" disabled={disabled}>
         {submitLabel}
       </button>
     </form>

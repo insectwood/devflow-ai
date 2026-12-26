@@ -2,12 +2,15 @@ import { useState } from 'react'
 import type { Candidate } from '../api/analysis'
 import type { Requirement } from '../api/requirements'
 import { t } from '../messages'
+import { chosen, isChanged, toggle, type Draft } from '../logic/selection'
+import CriteriaBadge from './CriteriaBadge'
 
 interface Props {
   requirement: Requirement
   candidates: Candidate[]
   disabled: boolean
-  onSave: (candidateIds: string[]) => void
+  /** Resolves to whether the selection was saved. */
+  onSave: (candidateIds: string[]) => Promise<boolean>
 }
 
 /**
@@ -15,26 +18,25 @@ interface Props {
  * selection was changed, so that criteria kept from an earlier analysis are not cleared by accident.
  */
 export default function CandidateGroup({ requirement, candidates, disabled, onSave }: Props) {
-  const [checked, setChecked] = useState(() => new Set(candidates.filter((c) => c.adopted).map((c) => c.id)))
-  const changed = candidates.some((c) => checked.has(c.id) !== c.adopted)
+  const [draft, setDraft] = useState<Draft>()
+  const checked = chosen(candidates, draft)
+  const changed = isChanged(candidates, draft)
   const { code, title, acceptance_conditions, status } = requirement
 
-  function toggle(id: string) {
-    const next = new Set(checked)
-    if (!next.delete(id)) {
-      next.add(id)
+  async function save() {
+    if (await onSave(candidates.filter((c) => checked.has(c.id)).map((c) => c.id))) {
+      setDraft(undefined)
     }
-    setChecked(next)
   }
 
   return (
     <fieldset>
       <legend>
-        {code} {title}
+        {code} {title} <CriteriaBadge conditions={acceptance_conditions} />
       </legend>
       <p>{t('analysis.current_conditions')}:</p>
       {acceptance_conditions.length === 0 ? (
-        <p>{t('requirement.not_set')}</p>
+        <p className="muted">{t('requirement.not_set')}</p>
       ) : (
         <ul>
           {acceptance_conditions.map((condition, index) => (
@@ -46,14 +48,14 @@ export default function CandidateGroup({ requirement, candidates, disabled, onSa
       <p>{t('analysis.candidates')}:</p>
       {candidates.map((candidate) => (
         <div key={candidate.id}>
-          <label>
+          <label className="check">
             <input
               type="checkbox"
               checked={checked.has(candidate.id)}
               disabled={disabled}
-              onChange={() => toggle(candidate.id)}
-            />{' '}
-            {candidate.text}
+              onChange={() => setDraft(toggle(candidates, draft, candidate.id))}
+            />
+            <span>{candidate.text}</span>
           </label>
         </div>
       ))}
@@ -62,7 +64,7 @@ export default function CandidateGroup({ requirement, candidates, disabled, onSa
           type="button"
           aria-label={`${code}: ${t('analysis.save_selection')}`}
           disabled={disabled || !changed}
-          onClick={() => onSave(candidates.filter((c) => checked.has(c.id)).map((c) => c.id))}
+          onClick={() => void save()}
         >
           {t('analysis.save_selection')}
         </button>

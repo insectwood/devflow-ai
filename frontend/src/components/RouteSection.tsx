@@ -1,14 +1,13 @@
 import { useState, type SubmitEvent } from 'react'
-import { Link } from 'react-router'
 import { APPROVER_ROLES, MAX_STEPS, replaceRoute, type Member, type Phase, type Role } from '../api/projects'
 import { t } from '../messages'
 import ErrorList from './ErrorList'
+import StatusBadge, { DELIVERABLE_TONE } from './StatusBadge'
 import { useAction } from './useAction'
 
 interface Props {
   projectId: string
   phase: Phase
-  deliverableId: string | undefined
   members: Member[]
   canEdit: boolean
   onChanged: () => Promise<void>
@@ -23,7 +22,7 @@ function remainingRoles(phase: Phase): Role[] {
 }
 
 /** DES-SCR-003: status and approval route of one phase (REQ-009, REQ-014). */
-export default function RouteSection({ projectId, phase, deliverableId, members, canEdit, onChanged }: Props) {
+export default function RouteSection({ projectId, phase, members, canEdit, onChanged }: Props) {
   const [steps, setSteps] = useState<Role[]>(() => phase.steps.map((step) => step.required_role))
   const [saved, setSaved] = useState(false)
   const { busy, errors, run } = useAction()
@@ -48,27 +47,15 @@ export default function RouteSection({ projectId, phase, deliverableId, members,
   }
 
   return (
-    <section>
+    <section className="card">
       <h3>{t(`phase.${phase.type}`)}</h3>
       <p>
-        {t('phase.status')}: {t(`status.${phase.status}`)}
+        {t('phase.status')}: <StatusBadge tone={DELIVERABLE_TONE[phase.status]}>{t(`status.${phase.status}`)}</StatusBadge>
         {phase.current_step !== null && ` / ${t('phase.current_step')}: ${phase.current_step}`}
       </p>
       {remaining.length > 0 && (
         <p>
           {t('phase.remaining_steps')}: {remaining.map((role) => t(`role.${role}`)).join(' → ')}
-        </p>
-      )}
-      {deliverableId && (
-        <p>
-          <Link to={`/projects/${projectId}/deliverables/${deliverableId}`}>
-            {t(`phase.${phase.type}`)}: {t('deliverable.open')}
-          </Link>
-        </p>
-      )}
-      {phase.type === 'BASIC_DESIGN' && (
-        <p>
-          <Link to={`/projects/${projectId}/design`}>{t('design.open')}</Link>
         </p>
       )}
       <ErrorList errors={errors} />
@@ -108,7 +95,7 @@ export default function RouteSection({ projectId, phase, deliverableId, members,
         <button type="button" disabled={!canEdit || steps.length >= MAX_STEPS} onClick={() => change([...steps, 'PM'])}>
           {t('route.add_step')}
         </button>{' '}
-        <button type="submit" disabled={!canEdit || busy}>
+        <button type="submit" className="primary" disabled={!canEdit || busy}>
           {t('route.save')}
         </button>
       </form>

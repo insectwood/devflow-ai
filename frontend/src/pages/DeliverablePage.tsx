@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { getDeliverable, listApprovalRecords, type ApprovalRecord, type Deliverable } from '../api/deliverables'
 import { getDesignContent, type DesignContent } from '../api/designs'
 import { errorMessages, isUnauthenticated } from '../api/errors'
@@ -10,7 +10,11 @@ import ApprovalProgress from '../components/ApprovalProgress'
 import DeliverableContent from '../components/DeliverableContent'
 import DesignView from '../components/DesignView'
 import ErrorList from '../components/ErrorList'
+import StatusBadge, { DELIVERABLE_TONE } from '../components/StatusBadge'
+import { useRefreshOnReturn } from '../components/useRefreshOnReturn'
+import { confirmKey } from '../logic/approval'
 import { t } from '../messages'
+import { formatNumber } from '../messages/format'
 
 interface Data {
   deliverable: Deliverable
@@ -41,55 +45,94 @@ export default function DeliverablePage() {
   const [data, setData] = useState<Data>()
   const [loadErrors, setLoadErrors] = useState<string[]>([])
 
+  const readThis = useCallback(() => read(deliverableId), [deliverableId])
+
+  const show = useCallback((found: Data) => {
+    setData(found)
+    setLoadErrors([])
+  }, [])
+
   const load = useCallback(
     () =>
-      read(deliverableId).then(
-        (found) => {
-          setData(found)
-          setLoadErrors([])
-        },
-        (e: unknown) => {
-          if (isUnauthenticated(e)) {
-            navigate('/login', { replace: true })
-          } else {
-            setData(undefined)
-            setLoadErrors(errorMessages(e))
-          }
-        },
-      ),
-    [deliverableId, navigate],
+      readThis().then(show, (e: unknown) => {
+        if (isUnauthenticated(e)) {
+          navigate('/login', { replace: true })
+        } else {
+          setData(undefined)
+          setLoadErrors(errorMessages(e))
+        }
+      }),
+    [readThis, show, navigate],
   )
 
   useEffect(() => {
     void load()
   }, [load])
 
+  useRefreshOnReturn(readThis, {
+    enabled: !!data || loadErrors.length > 0,
+    apply: show,
+    onGone: (gone) => {
+      setData(undefined)
+      setLoadErrors(gone)
+    },
+  })
+
   // A deliverable of another project is not shown under this project's URL
   const shown = data && data.deliverable.project_id === id ? data : undefined
 
   return (
     <main>
-      <p>
-        <Link to={`/projects/${id}`}>{t('deliverable.back')}</Link>
-      </p>
       <ErrorList errors={data && !shown ? [t('error.not_found')] : loadErrors} />
       {!data && loadErrors.length === 0 && <p>{t('common.loading')}</p>}
       {shown && (
         <>
-          <h1>
-            {t(`phase.${shown.deliverable.type}`)}: {t('deliverable.page_title')}
-          </h1>
-          <ApprovalProgress deliverable={shown.deliverable} />
-          <ApprovalActions key={deliverableId} deliverable={shown.deliverable} onChanged={load} />
-          <h2>{t('deliverable.content')}</h2>
-          {shown.deliverable.type === 'REQUIREMENTS' ? (
-            <DeliverableContent requirements={shown.requirements} />
-          ) : shown.design ? (
-            <DesignView content={shown.design} />
-          ) : (
-            <p>{t('design.none')}</p>
-          )}
-          <ApprovalHistory projectId={id} records={shown.records} />
+          <div className="approval-head">
+            <div>
+              <h1>
+                {t(`phase.${shown.deliverable.type}`)}: {t('deliverable.page_title')}
+              </h1>
+              <p>
+                <StatusBadge tone={DELIVERABLE_TONE[shown.deliverable.status]}>
+                  {t(`status.${shown.deliverable.status}`)}
+                </StatusBadge>{' '}
+                {t('deliverable.round')}: {formatNumber(shown.deliverable.round_no)}
+              </p>
+              {shown.deliverable.remaining_steps.length > 0 && (
+                <p>
+                  {t('phase.remaining_steps')}:{' '}
+                  {shown.deliverable.remaining_steps.map((role) => t(`role.${role}`)).join(' → ')}
+                </p>
+              )}
+            </div>
+            <ApprovalProgress deliverable={shown.deliverable} />
+          </div>
+          {/* In this order on a narrow screen: operations, history, content */}
+          <div className="approval">
+            <div className="approval-side">
+              <ApprovalActions
+                key={deliverableId}
+                deliverable={shown.deliverable}
+                contentKey={confirmKey(
+                  shown.deliverable.row_version,
+                  shown.deliverable.current_design_document_id,
+                  shown.requirements,
+                )}
+                onChanged={load}
+              />
+              <ApprovalHistory projectId={id} records={shown.records} />
+            </div>
+            <section className="approval-content">
+              <h2>{t('deliverable.content')}</h2>
+              {shown.deliverable.type === 'REQUIREMENTS' ? (
+                <DeliverableContent requirements={shown.requirements} />
+              ) : shown.design ? (
+                <DesignView content={shown.design} />
+              ) : (
+                <p>{t('design.none')}</p>
+              )}
+            </section>
+          </div>
         </>
       )}
     </main>
