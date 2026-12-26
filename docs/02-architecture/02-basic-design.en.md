@@ -1,8 +1,8 @@
 # Basic Design Document (DevFlow AI)
 
 - Document ID: 02-basic-design
-- Version: v1.8
-- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25; v1.6, v1.7 and v1.8 changes approved 2026-12-26)
+- Version: v1.9
+- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25; v1.6, v1.7 and v1.8 changes approved 2026-12-26; v1.9 change approved 2026-12-27)
 - Parent document: 01-requirements v1.0 (approved)
 - Related ADRs: ADR-0001 (theme), ADR-0002 (LLM access), ADR-0003 (workflow engine), ADR-0004 (tech stack)
 
@@ -277,8 +277,11 @@ Submit, approve and reject requests carry the `row_version` the screen read. Aft
 
 ### DES-FLW-007 AI output evaluation (NFR-004)
 - Fixed samples: the 「受発注システム刷新」 (order management system renewal, fictional) requirement set in `tests/eval/samples/`.
-- Execution: one `@Tag("eval")` test, excluded from the default build, which calls the real LLM. The number of repetitions and the call caps come from evaluation settings.
-- Reported values: final schema conformance rate (retries included), first-attempt schema conformance rate, and reference error rate (REFERENCE_INVALID). Schema and reference results are counted separately.
+- Execution: one `@Tag("eval")` test (`evalTest`), excluded from the default build and from CI, which calls the real LLM. The 30 sample requirements are registered in a new project every time.
+- Repetitions and caps: 5 runs of A (analysis, prompt v0.1) and 5 runs of B (analysis v0.2 -> adoption of all candidates -> 3-step approval -> basic design generation), in turn. At most 25 AI calls including retries; no new AI run starts when fewer than 3 calls are left. The evaluation is not run again because the result is not liked.
+- Prompt comparison: v0.1 is kept in the test resources and read by tests only. The application settings have no prompt version choice. The model, schema, validation and retries are those of the application settings.
+- Reported values: final conformance rate (retries included), first-attempt conformance rate, format error rate, reference error rate, time, tokens and cost, and the numbers of findings, candidates and design items. API errors are counted separately. A rate is written together with its counts.
+- Judging: whether the 13 problems planted on purpose were found is recorded separately as "found" and "kind also correct". A separate Claude session judges files with the version hidden, and the owner judges 2 of them and records the number of agreements. Where they differ, the owner's judgment is used.
 - There is no pass threshold; values are only recorded (DQ-011). Results are kept in `docs/05-test/eval-results/`.
 
 ## 7. Agent input/output contracts (summary)
@@ -434,3 +437,4 @@ Among the scope reduction proposals, dropping the `en` message file was not adop
 | v1.6 | 2026-12-26 | Reflected the S6 detailed design: added to 4.1 the exception to the access rule for the approve and reject URLs, to DES-DB-012 the unique constraint (which replaces the history index of 5.3), to DES-FLW-004 test case 6 of segregation of duties, and to section 8 NOT_IN_REVIEW and the details format of SUBMIT_PRECONDITION_FAILED (approved on the Korean version) | owner (insectwood) |
 | v1.7 | 2026-12-26 | Reflected the S7 detailed design: fixed the limits and stated the limitation of the input cap in section 1, added to 2.3 the agent -> workflow dependency, `project_id` to the response of DES-API-032, `additional_instructions` to DES-DB-016, the exception to the common data rule to DES-FLW-001, the inputs of DES-FLW-005, finalized the design schema in section 7 and fixed DQ-010 (approved on the Korean version) | owner (insectwood) |
 | v1.8 | 2026-12-26 | Reflected the S7.5 detailed design: added DES-SCR-011 to section 3; the approval screen does not show operations that do not fit the status of the deliverable (approved on the Korean version) | owner (insectwood) |
+| v1.9 | 2026-12-27 | Reflected the S8 detailed design (S8-1): the repetitions, call cap, prompt comparison and judging method of DES-FLW-007 (approved on the Korean version) | owner (insectwood) |
