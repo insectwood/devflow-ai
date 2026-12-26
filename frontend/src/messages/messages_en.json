@@ -164,7 +164,6 @@
   "analysis.not_latest": "This is an earlier result. It can only be read.",
   "analysis.findings": "Findings",
   "analysis.no_findings": "No findings",
-  "analysis.severity": "Severity",
   "analysis.kind": "Kind",
   "analysis.target": "Target",
   "analysis.description": "Description",

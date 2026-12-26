@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { ApiError } from '../api/client'
 import { errorMessages, isUnauthenticated } from '../api/errors'
 import { getProject, type ProjectDetail } from '../api/projects'
 import { createRequirement, listRequirements, type Requirement } from '../api/requirements'
@@ -15,7 +16,8 @@ import { t } from '../messages'
 export default function RequirementPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const [data, setData] = useState<{ project: ProjectDetail; requirements: Requirement[] }>()
+  const [loaded, setData] = useState<{ project: ProjectDetail; requirements: Requirement[] }>()
+  const data = loaded?.project.id === id ? loaded : undefined
   const [loadErrors, setLoadErrors] = useState<string[]>([])
   const [analyzing, setAnalyzing] = useState(false)
   const { busy, errors, run } = useAction()
@@ -36,10 +38,13 @@ export default function RequirementPage() {
       read().then(show, (e: unknown) => {
         if (isUnauthenticated(e)) {
           navigate('/login', { replace: true })
-        } else {
-          setData(undefined)
-          setLoadErrors(errorMessages(e))
+          return
         }
+        // What is shown stays, with what is being typed, unless it no longer exists for this user
+        if (e instanceof ApiError && e.status === 404) {
+          setData(undefined)
+        }
+        setLoadErrors(errorMessages(e))
       }),
     [read, show, navigate],
   )

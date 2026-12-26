@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { Analysis } from '../api/analysis'
 import type { Requirement } from '../api/requirements'
 import { groupFindings } from '../logic/findings'
@@ -64,7 +65,13 @@ export default function AnalysisResult({ analysis, requirements, canChange, onSa
                       <td>
                         {finding.requirement_codes.length === 0
                           ? t('analysis.whole_project')
-                          : finding.requirement_codes.join(', ')}
+                          : finding.requirement_codes.map((code, i) => (
+                              // A line may break between two codes, never inside one
+                              <Fragment key={code}>
+                                {i > 0 && ', '}
+                                <span className="nowrap">{code}</span>
+                              </Fragment>
+                            ))}
                       </td>
                       <td>{finding.description}</td>
                     </tr>

@@ -45,7 +45,8 @@ async function read(projectId: string): Promise<Data> {
 export default function DesignPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const [data, setData] = useState<Data>()
+  const [loaded, setData] = useState<Data>()
+  const data = loaded?.project.id === id ? loaded : undefined
   const [loadErrors, setLoadErrors] = useState<string[]>([])
   const [errors, setErrors] = useState<string[]>([])
   const [failed, setFailed] = useState(false)
@@ -65,10 +66,13 @@ export default function DesignPage() {
       readThis().then(show, (e: unknown) => {
         if (isUnauthenticated(e)) {
           navigate('/login', { replace: true })
-        } else {
-          setData(undefined)
-          setLoadErrors(errorMessages(e))
+          return
         }
+        // What is shown stays, with what is being typed, unless it no longer exists for this user
+        if (e instanceof ApiError && e.status === 404) {
+          setData(undefined)
+        }
+        setLoadErrors(errorMessages(e))
       }),
     [readThis, show, navigate],
   )

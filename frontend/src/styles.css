@@ -300,6 +300,10 @@ legend {
   border-radius: 4px;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 .pre-wrap {
   white-space: pre-wrap;
 }

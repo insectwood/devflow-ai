@@ -164,7 +164,6 @@
   "analysis.not_latest": "過去の分析結果です。参照のみできます。",
   "analysis.findings": "指摘",
   "analysis.no_findings": "指摘なし",
-  "analysis.severity": "重要度",
   "analysis.kind": "種類",
   "analysis.target": "対象",
   "analysis.description": "内容",

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { ApiError } from '../api/client'
 import { getDeliverable, listApprovalRecords, type ApprovalRecord, type Deliverable } from '../api/deliverables'
 import { getDesignContent, type DesignContent } from '../api/designs'
 import { errorMessages, isUnauthenticated } from '../api/errors'
@@ -42,7 +43,8 @@ async function read(id: string): Promise<Data> {
 export default function DeliverablePage() {
   const { id = '', deliverableId = '' } = useParams()
   const navigate = useNavigate()
-  const [data, setData] = useState<Data>()
+  const [loaded, setData] = useState<Data>()
+  const data = loaded?.deliverable.id === deliverableId ? loaded : undefined
   const [loadErrors, setLoadErrors] = useState<string[]>([])
 
   const readThis = useCallback(() => read(deliverableId), [deliverableId])
@@ -57,10 +59,13 @@ export default function DeliverablePage() {
       readThis().then(show, (e: unknown) => {
         if (isUnauthenticated(e)) {
           navigate('/login', { replace: true })
-        } else {
-          setData(undefined)
-          setLoadErrors(errorMessages(e))
+          return
         }
+        // What is shown stays, with what is being typed, unless it no longer exists for this user
+        if (e instanceof ApiError && e.status === 404) {
+          setData(undefined)
+        }
+        setLoadErrors(errorMessages(e))
       }),
     [readThis, show, navigate],
   )
