@@ -1,8 +1,8 @@
 # Detailed Design: Approval Workflow
 
 - Document ID: 04-approval-workflow-design
-- Version: v1.1
-- Status: Approved (2026-12-25, approver: owner (insectwood); v1.1 change approved 2026-12-26; approved on the Korean version)
+- Version: v1.2
+- Status: Approved (2026-12-25, approver: owner (insectwood); v1.1 and v1.2 changes approved 2026-12-26; approved on the Korean version)
 - Target requirements: REQ-007, REQ-009, REQ-010, REQ-014, REQ-002, NFR-002
 - Parent documents: 02-basic-design v1.6 (DES-SCR-003 and 006, DES-API-024~029, DES-DB-010~012, DES-FLW-003 and 004), ADR-0003
 
@@ -170,9 +170,10 @@ Dependency direction: workflow -> requirement -> project. requirement and projec
 
 ## 10. Screens
 **Approval screen (DES-SCR-006)** `/projects/{id}/deliverables/{deliverableId}`
-- Progress of the route: step, role, approver, date and time. The current step is highlighted.
+- Progress of the route: one stamp box per step with the step number, role, stamp, full name of the approver, date and time. The current step is highlighted. The stamp is only a display on the screen; it has no meaning as an electronic signature or as proof.
 - Target content: for the requirements deliverable, the code, title, category, original text and acceptance criteria, read-only.
-- Buttons: only those in `available_actions` are enabled. Submit and approve ask for confirmation. Reject can be pressed only with a comment.
+- Buttons: only the operations that fit the status of the deliverable are shown (submit for DRAFT; comment, approve and reject for IN_REVIEW; none for APPROVED). A shown button is enabled only if it is in `available_actions`. Submit and approve ask for confirmation. Reject can be pressed only with a comment.
+- When the user comes back to the browser window, the screen is read once more. It is not read while reading or processing is in progress, and a comment being typed is not cleared. When `row_version` or the target content changes, the confirmation is closed. If reading again fails, the screen is left as it is except for 401 and 404.
 - When segregation of duties prevents approval, the reason is shown.
 - When submission conditions are not met, the conditions and target codes are listed.
 - On CONCURRENT_UPDATE the latest content is read again and the user is told that someone else acted first.
@@ -212,3 +213,4 @@ Dependency direction: workflow -> requirement -> project. requirement and projec
 | v0.1 | 2026-12-25 | Draft | - |
 | v1.0 | 2026-12-25 | Approved | owner (insectwood) |
 | v1.1 | 2026-12-26 | Reflected the checks made before implementation: added `current_design_document_id` to the detail and `design_document_id` to the history, added case 6 to section 5 (TC-077 has six cases), stated that `steps[].approved_by` is a display name and that `targets` of a condition naming nothing is an empty array, and updated the parent document to basic design v1.6 | owner (insectwood) |
+| v1.2 | 2026-12-26 | Reflected the S7.5 detailed design: stamp boxes, buttons per status and the refresh on returning to the window in section 10 (approved on the Korean version) | owner (insectwood) |

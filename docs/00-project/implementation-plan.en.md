@@ -1,8 +1,8 @@
 # Implementation Plan
 
 - Document ID: implementation-plan
-- Version: v1.0
-- Status: Approved (2026-12-22, approver: owner (insectwood))
+- Version: v1.1
+- Status: Approved (2026-12-22, approver: owner (insectwood); v1.1 change approved 2026-12-26; approved on the Korean version)
 - Parent documents: 01-requirements v1.0, 02-basic-design v1.0
 
 ## 1. How each slice proceeds
@@ -27,6 +27,7 @@ The dates are targets, not measured effort. They are adjusted after S0 and S1, b
 | 12/29 (Tue) | S5 AI analysis | Requirement analysis, history, adopting acceptance criteria | REQ-005, 006 | A sample requirement is analyzed and saved |
 | 12/30 (Wed) - 31 (Thu) | S6 approval | Submission, multi-step approval and rejection, segregation of duties, locking, history | REQ-007, 009, 010 | The transition table and the 5 segregation tests pass |
 | 1/01 (Fri) - 02 (Sat) | S7 design generation | AI basic design generation, traceability table, end-to-end check | REQ-008, 013 | Register → analyze → approve → generate design → approve works to the end |
+| 12/26 (Sat) - 28 (Mon) | S7.5 screen cleanup | Common header, menu and styles, stamp boxes on the approval screen, findings grouped by severity, screen refresh after others act | (no new requirement) | Checked at 1280px and 390px; the whole flow works with the fake AI |
 | 1/03 (Sun) | S8 finishing | Evaluation tests, README, demo GIF | NFR-004 | Runs from the README alone in a fresh environment |
 
 Slice ① of the requirements corresponds to S1-S3, and slice ② to S4-S7.
@@ -53,3 +54,9 @@ When cutting, screens are reduced first. Approval rules, validation and retry, a
 | S4 turns out larger than expected | Build the fake `LlmClient` first so that S5-S6 can proceed in parallel |
 | Libraries not yet supporting Spring Boot 4.2 | Add all major dependencies in S0 and check the build. If blocked, decide the same day |
 | Unable to explain AI-written code | Keep PRs small; read through S4 and S6 personally |
+
+## 6. Approval history
+| Version | Date | Content | Approver |
+|---|---|---|---|
+| v1.0 | 2026-12-22 | Approval | owner (insectwood) |
+| v1.1 | 2026-12-26 | Added the S7.5 screen cleanup. The target date of S8 is unchanged (approved on the Korean version) | owner (insectwood) |
