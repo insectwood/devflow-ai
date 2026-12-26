@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code ./gradlew evalReport}: makes judging files that are missing and, once every judgment is filled in,
- * {@code tally.md}. No AI call. It prints no result, only what is still open.
+ * {@code ./gradlew evalReport}: makes judging files that are missing, rebuilds the summary and, once every
+ * judgment is filled in, writes {@code tally.md}. No AI call. It prints no result, only what is still open.
  */
 @Tag("eval-report")
 class EvaluationReportTests {
@@ -30,12 +30,14 @@ class EvaluationReportTests {
 
         JudgingFiles.generate(folder, SAMPLES, new SecureRandom());
         assertThat(folder.has("mapping.json")).as("a successful analysis to judge").isTrue();
+        // Also here: a write of the summary may have failed during the evaluation
+        folder.summarize();
         List<String> open = Tally.write(folder);
 
         if (open.isEmpty()) {
-            System.out.println("tally.md를 만들었습니다: " + folder.path().resolve("tally.md"));
+            System.out.println("tally.md was written: " + folder.path().resolve("tally.md"));
         } else {
-            System.out.println("판정이 끝나지 않아 집계하지 않았습니다.");
+            System.out.println("No tally yet: the judging is not complete.");
             open.forEach(System.out::println);
         }
     }

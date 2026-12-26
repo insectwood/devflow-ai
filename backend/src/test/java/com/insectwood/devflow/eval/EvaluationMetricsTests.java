@@ -63,7 +63,7 @@ class EvaluationMetricsTests {
         assertThat(group.formatErrors()).isEqualTo(new EvaluationMetrics.Rate(1, 4, 7));
         assertThat(group.otherRejections()).containsEntry("TRUNCATED", 1);
         assertThat(group.apiErrors()).containsEntry("NETWORK", 3).containsEntry("TIMEOUT", 2);
-        assertThat(group.finalConformance().toString()).isEqualTo("50% (2/4, 제외 2)");
+        assertThat(group.finalConformance().toString()).isEqualTo("50% (2/4, excluded 2)");
     }
 
     @Test

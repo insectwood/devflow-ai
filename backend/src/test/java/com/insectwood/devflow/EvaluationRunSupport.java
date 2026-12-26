@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import com.insectwood.devflow.agent.Agent;
 import com.insectwood.devflow.agent.AgentException;
 import com.insectwood.devflow.agent.AgentOrchestrator;
+import com.insectwood.devflow.agent.Sleeper;
 import com.insectwood.devflow.agent.analysis.AnalysisPromptVariants;
 import com.insectwood.devflow.eval.EvaluationMetrics;
 import com.insectwood.devflow.eval.JudgingFiles;
@@ -51,6 +53,8 @@ abstract class EvaluationRunSupport extends ApiTestSupport {
     /** What one agent run can use: the first call and two retries. */
     private static final int CALLS_PER_RUN = 3;
     private static final int PAIRS = 5;
+    /** Between two agent runs, so that the rate limit of the API is not what is measured. */
+    protected static final Duration PAUSE = Duration.ofSeconds(20);
 
     @Autowired
     protected RecordingLlm recording;
@@ -64,6 +68,9 @@ abstract class EvaluationRunSupport extends ApiTestSupport {
     @Autowired
     private BeanFactory beans;
 
+    @Autowired
+    private Sleeper sleeper;
+
     private Session pm;
     private Session pmo;
     private Session customer;
@@ -71,6 +78,7 @@ abstract class EvaluationRunSupport extends ApiTestSupport {
     private ResultFolder folder;
     private String stopped;
     private List<String> notStarted;
+    private int startedRuns;
 
     /** @param stoppedBecause null when every planned run was started or the call limit ended it */
     record Outcome(ResultFolder folder, String stoppedBecause, int calls) {
@@ -78,12 +86,14 @@ abstract class EvaluationRunSupport extends ApiTestSupport {
 
     protected Outcome evaluate(Path results, Path sampleFolder) throws Exception {
         // Before anything else: an existing result stops here, without a call
-        folder = ResultFolder.create(results, LocalDate.now(ZoneId.of("Asia/Tokyo")), llmProperties.apiKey());
+        folder = ResultFolder.create(results, LocalDate.now(ZoneId.of("Asia/Tokyo")), llmProperties.apiKey(),
+                sleeper);
         stopped = null;
+        startedRuns = 0;
         notStarted = new ArrayList<>();
         folder.meta(new ResultFolder.Meta(Instant.now().toString(), recording.model(), llmProperties.effort(),
                 llmProperties.maxTokens(), llmProperties.callTimeout().toString(),
-                llmProperties.runTimeout().toString(), CALL_LIMIT, EvaluationMetrics.INPUT_PRICE,
+                llmProperties.runTimeout().toString(), PAUSE.toSeconds(), CALL_LIMIT, EvaluationMetrics.INPUT_PRICE,
                 EvaluationMetrics.OUTPUT_PRICE, false, 0, false, null, List.of(), ResultFolder.COMPARISON));
         recording.start(() -> folder.meta(folder.meta().with(true, recording.calls(), false, null, notStarted)));
         samples = objectMapper.readTree(Files.readString(
@@ -111,7 +121,7 @@ abstract class EvaluationRunSupport extends ApiTestSupport {
             return;
         }
         String project = projectWithRequirements();
-        recording.beginRun();
+        beginRun();
         long start = System.nanoTime();
         String runId = null;
         try {
@@ -127,31 +137,31 @@ abstract class EvaluationRunSupport extends ApiTestSupport {
 
     private void runB(String label) throws Exception {
         if (!canStart(label + "-analysis")) {
-            notStarted.add(label + "-design: 분석을 시작하지 않음");
+            notStarted.add(label + "-design: the analysis was not started");
             return;
         }
         String project = projectWithRequirements();
         assertThat(addRole(pm, project, pmo, "PMO").statusCode()).isEqualTo(201);
         assertThat(addRole(pm, project, customer, "CUSTOMER").statusCode()).isEqualTo(201);
 
-        recording.beginRun();
+        beginRun();
         long start = System.nanoTime();
         HttpResponse<String> response = call(pm, "POST", "/api/projects/" + project + "/analysis-runs", null);
         String runId = response.statusCode() == 201 ? body(response).get("run_id").asString() : null;
         saveAnalysis(label, project, runId, millisSince(start));
         requireExpected(response, label + "-analysis");
         if (runId == null) {
-            notStarted.add(label + "-design: 분석 실패");
+            notStarted.add(label + "-design: the analysis failed");
             return;
         }
         if (stopped != null || !approveRequirements(project, runId)) {
-            notStarted.add(label + "-design: " + (stopped != null ? "중단" : "채택 또는 승인 실패"));
+            notStarted.add(label + "-design: " + (stopped != null ? "stopped" : "adoption or approval failed"));
             return;
         }
         if (!canStart(label + "-design")) {
             return;
         }
-        recording.beginRun();
+        beginRun();
         start = System.nanoTime();
         response = call(pm, "POST", "/api/projects/" + project + "/design-runs", null);
         saveDesign(label, project,
@@ -159,9 +169,25 @@ abstract class EvaluationRunSupport extends ApiTestSupport {
         requireExpected(response, label + "-design");
     }
 
-    /** 201 is success and 502 a failed agent run. Anything else is a fault of the program. */
+    /** Before the clock of a run starts, so that the pause is not part of its time. */
+    private void beginRun() {
+        if (startedRuns++ > 0) {
+            sleeper.sleep(PAUSE);
+        }
+        recording.beginRun();
+    }
+
+    /**
+     * 201 is success; 502 and a discarded run (409 RUN_DISCARDED) are failed agent runs. Anything else,
+     * another 409 too, is a fault of the program.
+     */
+    static boolean isRunResult(int status, String code) {
+        return status == 201 || status == 502 || status == 409 && "RUN_DISCARDED".equals(code);
+    }
+
     private void requireExpected(HttpResponse<String> response, String run) {
-        if (response.statusCode() != 201 && response.statusCode() != 502) {
+        String code = response.statusCode() == 409 ? body(response).get("code").asString() : null;
+        if (!isRunResult(response.statusCode(), code)) {
             throw new IllegalStateException(run + ": unexpected HTTP " + response.statusCode() + ". "
                     + ResultFolder.advice(recording.answered()));
         }
@@ -171,7 +197,7 @@ abstract class EvaluationRunSupport extends ApiTestSupport {
         if (CALL_LIMIT - recording.calls() >= CALLS_PER_RUN) {
             return true;
         }
-        notStarted.add(run + ": 남은 호출 " + (CALL_LIMIT - recording.calls()) + "회");
+        notStarted.add(run + ": calls left " + (CALL_LIMIT - recording.calls()));
         return false;
     }
 
@@ -291,7 +317,7 @@ abstract class EvaluationRunSupport extends ApiTestSupport {
         folder.run(record);
         folder.meta(folder.meta().with(recording.answered(), recording.calls(), false, stopped, notStarted));
         // Progress only: no number that could tell the versions apart before the judging
-        System.out.println("평가 " + record.fileName().replace(".json", "") + ": " + status + " (AI 호출 누계 "
+        System.out.println("eval " + record.fileName().replace(".json", "") + ": " + status + " (AI calls so far "
                 + recording.calls() + "/" + CALL_LIMIT + ")");
 
         // An HTTP error without an answer, such as a wrong key or no credit, would fail every later run too

@@ -26,7 +26,7 @@ public final class EvaluationMetrics {
         @Override
         public String toString() {
             String percent = of == 0 ? "-" : "%.0f%%".formatted(100.0 * count / of);
-            return "%s (%d/%d, 제외 %d)".formatted(percent, count, of, excluded);
+            return "%s (%d/%d, excluded %d)".formatted(percent, count, of, excluded);
         }
     }
 

@@ -11,47 +11,49 @@ final class Summary {
 
     static String markdown(List<EvaluationMetrics.Group> groups) {
         StringBuilder text = new StringBuilder("""
-                # 자동 집계
+                # Computed values
 
-                > 판정이 끝나기 전에는 judge 세션과 owner 모두 이 파일을 열지 않는다.
+                > Neither the judging session nor the owner opens this file before the judging is finished.
 
                 - %s
-                - A: 분석, 프롬프트 v0.1. B: 분석(v0.2)과 그 뒤의 기본설계 생성.
-                - "제외"는 AI의 답을 받지 못해 분모에서 뺀 건수다. 에러율의 분모와 제외는 호출(시도) 수다.
-                - 비용은 100만 토큰당 입력 $%.0f, 출력 $%.0f로 계산한 값이다. 토큰 수를 모르는 호출은 0으로 셌다.
+                - A: analysis with prompt v0.1. B: analysis with v0.2 and the basic design generation after it.
+                - "excluded" is what was left out of a denominator because no answer of the AI arrived. The error
+                  rates count calls (attempts).
+                - Cost is computed with $%.0f per million input tokens and $%.0f per million output tokens. A call
+                  with unknown token counts is counted as 0.
                 """.formatted(ResultFolder.COMPARISON, EvaluationMetrics.INPUT_PRICE,
                 EvaluationMetrics.OUTPUT_PRICE));
         for (EvaluationMetrics.Group group : groups) {
             boolean analysis = group.step() == RunRecord.Step.ANALYSIS;
-            text.append("\n## ").append(group.group()).append(analysis ? " 분석" : " 기본설계").append("\n\n");
-            row(text, "실행", group.runs() + "회");
-            row(text, "최종 적합률", group.finalConformance());
-            row(text, "첫 시도 적합률", group.firstTry());
-            row(text, "형식 에러율", group.formatErrors());
-            row(text, "참조 에러율", group.referenceErrors());
-            row(text, "그 밖의 거부된 답", counts(group.otherRejections()));
-            row(text, "API 에러", counts(group.apiErrors()));
-            row(text, "시간(초) 최소·중앙·최대", spread(group.seconds(), "%.1f"));
-            row(text, "입력 토큰", spread(group.inputTokens(), "%.0f"));
-            row(text, "출력 토큰", spread(group.outputTokens(), "%.0f"));
-            row(text, "비용(USD)", spread(group.costUsd(), "%.3f"));
-            row(text, "비용 합계(USD)", "%.3f".formatted(group.totalCostUsd()));
-            text.append("\n| 실행 | 상태 | 사유 | 초 | 입력 | 출력 | 토큰 모름 | USD |\n")
+            text.append("\n## ").append(group.group()).append(analysis ? " analysis" : " basic design").append("\n\n");
+            row(text, "Runs", group.runs());
+            row(text, "Final conformance rate", group.finalConformance());
+            row(text, "First-attempt conformance rate", group.firstTry());
+            row(text, "Format error rate", group.formatErrors());
+            row(text, "Reference error rate", group.referenceErrors());
+            row(text, "Other rejected answers", counts(group.otherRejections()));
+            row(text, "API errors", counts(group.apiErrors()));
+            row(text, "Seconds (min · median · max)", spread(group.seconds(), "%.1f"));
+            row(text, "Input tokens", spread(group.inputTokens(), "%.0f"));
+            row(text, "Output tokens", spread(group.outputTokens(), "%.0f"));
+            row(text, "Cost (USD)", spread(group.costUsd(), "%.3f"));
+            row(text, "Total cost (USD)", "%.3f".formatted(group.totalCostUsd()));
+            text.append("\n| run | status | reason | seconds | input | output | calls without usage | USD |\n")
                     .append("|---|---|---|---|---|---|---|---|\n");
             group.perRun().forEach(r -> text.append("| %s | %s | %s | %.1f | %d | %d | %d | %.3f |\n".formatted(
                     r.label(), r.status(), r.reasonCode() == null ? "" : r.reasonCode(), r.seconds(),
                     r.inputTokens(), r.outputTokens(), r.attemptsWithoutUsage(), r.costUsd())));
             text.append('\n');
             if (analysis) {
-                group.findings().forEach((label, severities) -> row(text, label + " 지적 / 후보",
-                        counts(severities) + " / 후보 " + group.candidates().get(label)));
+                group.findings().forEach((label, severities) -> row(text, label + " findings / candidates",
+                        counts(severities) + " / candidates " + group.candidates().get(label)));
             } else {
                 group.designItems().forEach((label, types) -> {
-                    row(text, label + " 항목 / 미대응",
-                            counts(types) + " / 미대응 " + group.unmapped().get(label));
+                    row(text, label + " items / unmapped requirements",
+                            counts(types) + " / unmapped " + group.unmapped().get(label));
                     List<String> unseen = group.unseenNumbers().get(label);
-                    row(text, label + " 요구사항·수락 조건에 없는 숫자(후보)",
-                            unseen.isEmpty() ? "없음" : String.join("; ", unseen));
+                    row(text, label + " numbers not in requirements or conditions (candidates)",
+                            unseen.isEmpty() ? "none" : String.join("; ", unseen));
                 });
             }
         }
@@ -64,7 +66,7 @@ final class Summary {
 
     private static String counts(Map<String, Integer> counts) {
         if (counts.isEmpty()) {
-            return "없음";
+            return "none";
         }
         return String.join(", ", counts.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).toList());
     }

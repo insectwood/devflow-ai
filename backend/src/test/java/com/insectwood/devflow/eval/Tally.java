@@ -52,12 +52,14 @@ public final class Tally {
         effective.putAll(owner);
 
         StringBuilder text = new StringBuilder("""
-                # 판정 집계
+                # Tally of the judging
 
                 - %s
-                - 판정자: 별도 Claude 세션이 %d건, owner가 그중 %d건(%s). AI의 결과를 AI가 판정했다.
-                - 가림: 판정용 파일에 프롬프트 버전, 실행 순서, 시각, 토큰, run_id를 넣지 않았다. 후보 파일은 메모로 버전을 짐작할 수 있어 지적을 먼저 판정하게 했다.
-                - owner와 다른 판정은 owner의 판정을 썼다.
+                - Judges: a separate Claude session judged %d files, and the owner %d of them (%s). The result of an AI
+                  was judged by an AI.
+                - Blinding: the judging files hold no prompt version, order of execution, time, token count or run ID.
+                  The notes of candidates can give the version away, so the findings were to be judged first.
+                - Where the owner judged differently, the owner's judgment is used.
                 """.formatted(ResultFolder.COMPARISON, mapping.size(), JudgingFiles.ownerSample(folder).size(),
                 String.join(", ", JudgingFiles.ownerSample(folder))));
         long found = owner.entrySet().stream().filter(e -> e.getValue().found() == claude.get(e.getKey()).found())
@@ -65,10 +67,11 @@ public final class Tally {
         long kind = owner.entrySet().stream().filter(e -> e.getValue().kind() == claude.get(e.getKey()).kind())
                 .count();
         long both = owner.entrySet().stream().filter(e -> e.getValue().equals(claude.get(e.getKey()))).count();
-        text.append("- 일치: 찾음 %d/%d, 종류 맞음 %d/%d, 둘 다 %d/%d\n".formatted(found, owner.size(), kind,
+        text.append("- Agreement: found %d/%d, kind_correct %d/%d, both %d/%d\n".formatted(found, owner.size(), kind,
                 owner.size(), both, owner.size()));
 
-        text.append("\n## 버전별\n\n| 버전 | 분석 | 찾음 | 종류도 맞음 | 메모가 붙은 후보 |\n|---|---|---|---|---|\n");
+        text.append("\n## By version\n\n| version | analyses | found | kind_correct | candidates with notes |\n"
+                + "|---|---|---|---|---|\n");
         for (String group : List.of("A", "B")) {
             List<String> evals = evalsOf(mapping, group);
             List<Verdict> verdicts = effective.entrySet().stream()
@@ -79,13 +82,13 @@ public final class Tally {
                     .filter(r -> r.step() == RunRecord.Step.ANALYSIS && r.group().equals(group) && r.succeeded())
                     .mapToInt(r -> r.candidates().size())
                     .sum();
-            text.append("| %s (%s) | %d회 | %s | %s | %d/%d |\n".formatted(group, version(group), evals.size(),
+            text.append("| %s (%s) | %d | %s | %s | %d/%d |\n".formatted(group, version(group), evals.size(),
                     ratio(verdicts.stream().filter(Verdict::found).count(), verdicts.size()),
                     ratio(verdicts.stream().filter(Verdict::kind).count(), verdicts.size()),
                     evals.stream().mapToInt(notes::get).sum(), candidates));
         }
 
-        text.append("\n## 문제별 (종류도 맞음 / 찾음 / 분석 수)\n\n| 문제 | A | B |\n|---|---|---|\n");
+        text.append("\n## By problem (kind_correct / found / analyses)\n\n| problem | A | B |\n|---|---|---|\n");
         for (String issue : issues) {
             text.append("| ").append(issue);
             for (String group : List.of("A", "B")) {
@@ -128,12 +131,12 @@ public final class Tally {
                 open++;
                 continue;
             }
-            require(!(notFound && kind.equals("Y")), name + ": 종류 맞음 is Y where 찾음 is N");
+            require(!(notFound && kind.equals("Y")), name + ": kind_correct is Y where found is N");
             require(verdicts.put(new Key(row.get(0), row.get(1)),
                     new Verdict(found.equals("Y"), kind.equals("Y"))) == null, name + " has a row twice");
         }
         if (open > 0) {
-            missing.add(name + ": Y/N이 채워지지 않은 행 " + open + "개");
+            missing.add(name + ": " + open + " rows without Y/N");
         }
         return verdicts;
     }
@@ -151,7 +154,7 @@ public final class Tally {
             }
         }
         if (open > 0) {
-            missing.add(name + ": 수가 채워지지 않은 행 " + open + "개");
+            missing.add(name + ": " + open + " rows without a count");
         }
         return notes;
     }

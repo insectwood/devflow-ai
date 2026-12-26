@@ -27,9 +27,9 @@ class EvaluationTests extends EvaluationRunSupport {
 
         Outcome outcome = evaluate(RESULTS, SAMPLES);
 
-        System.out.println("평가 종료: AI 호출 " + outcome.calls() + "회, 결과 " + outcome.folder().path());
+        System.out.println("eval finished: " + outcome.calls() + " AI calls, result " + outcome.folder().path());
         assertThat(outcome.stoppedBecause())
-                .as("중단: " + ResultFolder.advice(recording.answered()))
+                .as("Stopped. " + ResultFolder.advice(recording.answered()))
                 .isNull();
     }
 }

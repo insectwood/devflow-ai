@@ -21,29 +21,32 @@ import tools.jackson.databind.JsonNode;
  */
 public final class JudgingFiles {
 
-    static final List<String> CLAUDE_HEADER =
-            List.of("eval", "문제 ID", "문제 설명", "찾음", "종류 맞음", "지적 번호", "메모");
-    static final List<String> CANDIDATE_HEADER = List.of("eval", "메모가 붙은 후보 수", "후보 번호", "메모");
+    static final List<String> FINDING_HEADER =
+            List.of("eval", "issue_id", "issue", "found", "kind_correct", "finding_no", "note");
+    static final List<String> CANDIDATE_HEADER =
+            List.of("eval", "candidates_with_notes", "candidate_no", "note");
 
     private static final String CRITERIA = """
-            # 판정 안내
+            # How to judge
 
-            이 폴더의 파일만 읽는다. 폴더 밖의 파일(원본, 집계, 대응표)은 열지 않는다.
+            Read only the files of this folder. Do not open anything outside it (raw answers, summary, mapping).
 
-            ## 순서
-            1. **먼저** `findings/`의 모든 파일을 판정한다. 끝내기 전에는 `candidates/`를 열지 않는다.
-            2. 파일마다 `planted-issues.json`의 문제 %d개를 하나씩 판정한다.
-            3. 그 다음 `candidates/`의 파일마다 메모가 붙은 후보를 센다.
+            ## Order
+            1. **First** judge every file in `findings/`. Do not open `candidates/` before that is done.
+            2. For each file, judge the %d problems of `planted-issues.json` one by one.
+            3. Then count, in each file of `candidates/`, the candidates that carry a note.
 
-            ## 기준
-            - **찾음**: 지적의 내용이 문제의 note가 말하는 문제를 가리킨다. 다른 지적 안에서 낱말만 언급한 것은 찾음이 아니다.
-            - **종류 맞음**: 찾았고, 지적의 kind가 문제의 kind와 같다. 찾지 못했으면 N이다.
-            - **후보의 메모**: 수락 조건 외에 미정 사항이나 모순에 대한 설명이 붙은 후보.
+            ## Criteria
+            - **found**: the content of a finding points to the problem that the note of the issue describes. A word
+              mentioned inside another finding does not count.
+            - **kind_correct**: found, and the finding has the same kind as the issue. N when not found.
+            - **candidate with a note**: a candidate that carries, besides the acceptance criterion, a remark about
+              an undecided point or a contradiction.
 
-            ## 답을 적는 곳
-            - 지적: `findings.csv`. `찾음`, `종류 맞음`에 Y 또는 N. `지적 번호`, `메모`는 선택.
-            - 후보: `candidates.csv`. `메모가 붙은 후보 수`에 숫자, `후보 번호`는 선택.
-            - 열과 행은 바꾸지 않는다. UTF-8(BOM)로 저장한다.
+            ## Where to answer
+            - Findings: `findings.csv`. Y or N in `found` and `kind_correct`. `finding_no` and `note` are optional.
+            - Candidates: `candidates.csv`. A number in `candidates_with_notes`. `candidate_no` and `note` are optional.
+            - Do not change columns or rows. Save as UTF-8 with BOM.
             """;
 
     private JudgingFiles() {
@@ -131,7 +134,7 @@ public final class JudgingFiles {
     }
 
     private static List<List<String>> findingRows(List<String> evals, List<JsonNode> issues) {
-        List<List<String>> rows = new ArrayList<>(List.of(CLAUDE_HEADER));
+        List<List<String>> rows = new ArrayList<>(List.of(FINDING_HEADER));
         for (String eval : evals) {
             for (JsonNode issue : issues) {
                 String codes = String.join(", ",
@@ -151,14 +154,14 @@ public final class JudgingFiles {
     }
 
     private static String findings(String eval, RunRecord run) {
-        StringBuilder text = new StringBuilder("# " + eval + " — 지적\n");
+        StringBuilder text = new StringBuilder("# " + eval + " — findings\n");
         if (run.findings().isEmpty()) {
-            text.append("\n지적 없음\n");
+            text.append("\nNo findings\n");
         }
         for (int i = 0; i < run.findings().size(); i++) {
             RunRecord.Finding f = run.findings().get(i);
-            text.append("\n## 지적 %d\n\n- kind: %s\n- severity: %s\n- 대상: %s\n\n%s\n".formatted(i + 1, f.kind(),
-                    f.severity(), f.requirementCodes().isEmpty() ? "프로젝트 전체"
+            text.append("\n## Finding %d\n\n- kind: %s\n- severity: %s\n- requirements: %s\n\n%s\n".formatted(i + 1, f.kind(),
+                    f.severity(), f.requirementCodes().isEmpty() ? "the whole project"
                             : String.join(", ", f.requirementCodes()),
                     f.description()));
         }
@@ -166,7 +169,7 @@ public final class JudgingFiles {
     }
 
     private static String candidates(String eval, RunRecord run) {
-        StringBuilder text = new StringBuilder("# " + eval + " — 수락 조건 후보\n\n");
+        StringBuilder text = new StringBuilder("# " + eval + " — acceptance criteria candidates\n\n");
         for (int i = 0; i < run.candidates().size(); i++) {
             RunRecord.Candidate c = run.candidates().get(i);
             text.append("%d. (%s) %s\n".formatted(i + 1, c.requirementCode(), c.text().replaceAll("\\R", " ")));
@@ -175,7 +178,7 @@ public final class JudgingFiles {
     }
 
     private static String requirements(String json) {
-        StringBuilder text = new StringBuilder("# 샘플 요구사항\n");
+        StringBuilder text = new StringBuilder("# Sample requirements\n");
         int number = 0;
         for (JsonNode r : ResultFolder.JSON.readTree(json).get("requirements")) {
             text.append("\n## REQ-%03d %s\n\n%s\n".formatted(++number, r.get("title").asString(),

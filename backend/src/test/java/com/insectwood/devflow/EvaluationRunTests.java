@@ -2,12 +2,14 @@ package com.insectwood.devflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -30,6 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -51,17 +54,21 @@ class EvaluationRunTests extends EvaluationRunSupport {
     static final String SECRET = "sk-ant-test-0000000000000000";
 
     private static final Path SAMPLES = Path.of("../tests/eval/samples");
-    private static final String KEEP = "결과를 남겨 두고 owner가 결정합니다";
-    private static final String DELETE = "이 폴더를 지우고";
+    private static final String KEEP = "Keep the result; the owner decides";
+    private static final String DELETE = "delete this folder";
 
     @TempDir
     Path results;
+
+    @Autowired
+    private Waits waits;
 
     private final Script script = new Script();
 
     @BeforeEach
     void replaceTheClient() {
         recording.delegate = script;
+        waits.waited.clear();
     }
 
     @Test
@@ -100,13 +107,21 @@ class EvaluationRunTests extends EvaluationRunSupport {
         assertThat(Arrays.copyOf(owner, 3)).containsExactly(0xEF, 0xBB, 0xBF);
         List<String> rows = new String(owner, StandardCharsets.UTF_8).lines().toList();
         assertThat(rows).hasSize(1 + 26);
+        assertThat(rows.get(0)).isEqualTo("\uFEFFeval,issue_id,issue,found,kind_correct,finding_no,note");
+        assertThat(Files.readAllLines(folder.resolve("judgments/claude/candidates.csv")).get(0))
+                .isEqualTo("\uFEFFeval,candidates_with_notes,candidate_no,note");
+
+        // A pause before every agent run but the first, and not counted in the time of a run
+        assertThat(waits.waited).hasSize(14).containsOnly(Duration.ofSeconds(20));
+        assertThat(outcome.folder().meta().pauseBetweenRunsSeconds()).isEqualTo(20);
+        assertThat(outcome.folder().runs()).allMatch(r -> r.elapsedMillis() < 20_000);
         assertThat(rows.get(1)).startsWith(sample.get(0) + ",C1,").endsWith(",,,,");
         assertThat(Files.readAllLines(folder.resolve("judgments/claude/findings.csv"))).hasSize(1 + 130);
         assertThat(Files.readAllLines(folder.resolve("judgments/claude/candidates.csv"))).hasSize(1 + 10);
 
         // The screen shows progress only
-        assertThat(output.getAll()).contains("평가 A1: SUCCEEDED")
-                .doesNotContain("eval-0", "적합률", "후보");
+        assertThat(output.getAll()).contains("eval A1: SUCCEEDED")
+                .doesNotContain("eval-0", "conformance", "candidates");
     }
 
     @Test
@@ -145,9 +160,9 @@ class EvaluationRunTests extends EvaluationRunSupport {
         // Eight runs of three calls; one call is left
         assertThat(outcome.calls()).isEqualTo(24);
         assertThat(outcome.folder().runs()).hasSize(8);
-        assertThat(outcome.folder().meta().notStarted()).anyMatch(s -> s.startsWith("A5: 남은 호출 1회"));
+        assertThat(outcome.folder().meta().notStarted()).anyMatch(s -> s.startsWith("A5: calls left 1"));
         assertThat(outcome.folder().meta().answerReceived()).isFalse();
-        assertThat(outcome.folder().read("summary.md")).contains("제외 4");
+        assertThat(outcome.folder().read("summary.md")).contains("excluded 4");
         assertThat(outcome.folder().has("mapping.json")).isFalse();
     }
 
@@ -219,6 +234,61 @@ class EvaluationRunTests extends EvaluationRunSupport {
     }
 
     @Test
+    void tc107_aDiscardedRunIsAFailedRunAndTheEvaluationGoesOn() throws Exception {
+        script.answer = (request, call) -> {
+            // Calls 2 and 5 are the analysis of B1 and the design of B2: their run mark expires during the call
+            if (call == 2 || call == 5) {
+                jdbc.update("UPDATE projects SET active_run_expires_at = now() - interval '1 hour' "
+                        + "WHERE active_run_id IS NOT NULL");
+            }
+            return script.good(request);
+        };
+
+        Outcome outcome = evaluate(results, SAMPLES);
+
+        assertThat(outcome.stoppedBecause()).isNull();
+        assertThat(outcome.calls()).isEqualTo(14);
+        assertThat(outcome.folder().runs()).filteredOn(r -> !r.succeeded())
+                .extracting(RunRecord::fileName, RunRecord::status)
+                .containsExactly(tuple("B1-analysis.json", "DISCARDED"), tuple("B2-design.json", "DISCARDED"));
+        assertThat(outcome.folder().meta().notStarted()).containsExactly("B1-design: the analysis failed");
+    }
+
+    @Test
+    void tc107_onlyADiscardedRunIsAcceptedAmongConflicts() {
+        assertThat(isRunResult(201, null)).isTrue();
+        assertThat(isRunResult(502, null)).isTrue();
+        assertThat(isRunResult(409, "RUN_DISCARDED")).isTrue();
+        assertThat(isRunResult(409, "RUN_IN_PROGRESS")).isFalse();
+        assertThat(isRunResult(409, "GATE_NOT_PASSED")).isFalse();
+        assertThat(isRunResult(429, null)).isFalse();
+    }
+
+    @Test
+    void tc107_aSummaryThatCannotBeWrittenDoesNotEndTheEvaluation(CapturedOutput output) throws Exception {
+        script.answer = (request, call) -> {
+            if (call == 1) {
+                // A directory with a file in it stands where summary.md belongs, so no write can replace it
+                try {
+                    Path blocked = ResultFolder.existing(results).get(0).resolve("summary.md");
+                    Files.createDirectories(blocked);
+                    Files.writeString(blocked.resolve("held"), "x");
+                } catch (IOException e) {
+                    throw new AssertionError(e);
+                }
+            }
+            return script.good(request);
+        };
+
+        Outcome outcome = evaluate(results, SAMPLES);
+
+        assertThat(outcome.stoppedBecause()).isNull();
+        assertThat(outcome.folder().runs()).hasSize(15);
+        assertThat(outcome.folder().meta().finished()).isTrue();
+        assertThat(output.getAll()).contains("Warning: could not write summary.md", "eval B5-design: SUCCEEDED");
+    }
+
+    @Test
     void tc107_noKeyOrHeaderReachesAFile() throws Exception {
         script.answer = (request, call) -> {
             LlmResponse response = script.good(request);
@@ -239,7 +309,7 @@ class EvaluationRunTests extends EvaluationRunSupport {
     @Test
     void tc107_theTallyWaitsForEveryJudgmentAndPrefersTheOwners() throws Exception {
         ResultFolder folder = evaluate(results, SAMPLES).folder();
-        assertThat(Tally.write(folder)).hasSize(3).allMatch(line -> line.contains("행"));
+        assertThat(Tally.write(folder)).hasSize(3).allMatch(line -> line.contains("rows without"));
         assertThat(folder.has("tally.md")).isFalse();
 
         fill(folder, "judgments/claude/findings.csv", ",,,,", ",Y,Y,,");
@@ -249,10 +319,10 @@ class EvaluationRunTests extends EvaluationRunSupport {
 
         // The owner found none of the 26, one eval of each version
         assertThat(folder.read("tally.md"))
-                .contains("일치: 찾음 0/26, 종류 맞음 0/26, 둘 다 0/26")
-                .contains("| A (v0.1) | 5회 | 80% (52/65) | 80% (52/65) | 5/")
-                .contains("| B (v0.2) | 5회 | 80% (52/65) | 80% (52/65) | 5/")
-                .contains("A와 B의 차이는 프롬프트 파일뿐이다");
+                .contains("Agreement: found 0/26, kind_correct 0/26, both 0/26")
+                .contains("| A (v0.1) | 5 | 80% (52/65) | 80% (52/65) | 5/")
+                .contains("| B (v0.2) | 5 | 80% (52/65) | 80% (52/65) | 5/")
+                .contains("The only difference between A and B is the prompt file");
         // A second generation keeps what was filled in and the mapping
         String mapping = folder.read("mapping.json");
         JudgingFiles.generate(folder, SAMPLES, new Random(2));
@@ -327,14 +397,24 @@ class EvaluationRunTests extends EvaluationRunSupport {
         }
     }
 
+    /** Notes what would have been waited for, and returns at once. */
+    static class Waits implements Sleeper {
+
+        final List<Duration> waited = new ArrayList<>();
+
+        @Override
+        public void sleep(Duration duration) {
+            waited.add(duration);
+        }
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     static class NoWaiting {
 
         @Bean
         @Primary
-        Sleeper noSleeper() {
-            return duration -> {
-            };
+        Waits waits() {
+            return new Waits();
         }
     }
 }
