@@ -1,8 +1,8 @@
 # Basic Design Document (DevFlow AI)
 
 - Document ID: 02-basic-design
-- Version: v1.9
-- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25; v1.6, v1.7 and v1.8 changes approved 2026-12-26; v1.9 change approved 2026-12-27)
+- Version: v1.10
+- Status: Approved (Gate 2, 2026-12-22, approved on the Korean version; v1.1 change approved 2026-12-23; v1.2, v1.3 and v1.4 changes approved 2026-12-24; v1.5 change approved 2026-12-25; v1.6, v1.7 and v1.8 changes approved 2026-12-26; v1.9 change approved 2026-12-27; v1.10 change approved 2026-12-28)
 - Parent document: 01-requirements v1.0 (approved)
 - Related ADRs: ADR-0001 (theme), ADR-0002 (LLM access), ADR-0003 (workflow engine), ADR-0004 (tech stack)
 
@@ -329,8 +329,8 @@ Messages are returned as `message_key` and converted by the UI. Stack traces, AP
 | NFR-002 | §5.4 | Integration test (UPDATE/DELETE/TRUNCATE refused) |
 | NFR-003 | FLW-001 step 6. Model, `max_tokens` and caps are configurable. No monthly cost cap (DQ-001) | For each of the two caps, a test that no call is made when it is exceeded |
 | NFR-004 | FLW-007 | Evaluation result files |
-| NFR-005 | `docker compose up` starts app + db. Values come from `.env`, copied from `.env.example`. Without `JWT_SECRET` or `DB_PASSWORD`, startup stops and shows the reason; without an API key, the application starts and only AI runs return 503. With `LLM_MODE=fake`, a fake `LlmClient` with predetermined responses that match the input shows the whole flow without a key (the model name in the log is `fake`). Compose uses HTTP, so it runs with the local profile, where the cookie's `Secure` is off. Seed passwords (demo accounts and project) are made-up demo values | Startup in a clean environment using only the README steps |
-| NFR-006 | Indexes (§5.3). Conditions: local Docker environment with 20 projects and 100 requirements in total (at most 30 per project); p95 of APIs excluding AI calls below 1 second | Measured by integration test, results recorded |
+| NFR-005 | `docker compose up` starts app + db. Values come from `.env`, copied from `.env.example`. Without `JWT_SECRET` or `DB_PASSWORD`, startup stops and shows the reason; without an API key, the application starts and only AI runs return 503. With `LLM_MODE=fake`, a fake `LlmClient` with predetermined responses that match the input shows the whole flow without a key (the model name in the log is `fake`). Compose uses HTTP, so it runs with the local profile, where the cookie's `Secure` is off. The password of the seed data (demo accounts and project) is not kept in the repository and is taken from `DEMO_PASSWORD` in `.env` | Startup in a clean environment using only the README steps |
+| NFR-006 | Indexes (§5.3). Conditions: local Docker environment with 20 projects and 100 requirements in total (at most 30 per project); p95 of APIs excluding AI calls below 1 second | p95 and maximum measured by a measurement script, results recorded (TC-109) |
 | NFR-007 | Seed and sample data are fictional only | Review checklist for sample and seed files |
 | NFR-008 | `ja`/`en` message files, missing-key test | Test |
 
@@ -438,3 +438,4 @@ Among the scope reduction proposals, dropping the `en` message file was not adop
 | v1.7 | 2026-12-26 | Reflected the S7 detailed design: fixed the limits and stated the limitation of the input cap in section 1, added to 2.3 the agent -> workflow dependency, `project_id` to the response of DES-API-032, `additional_instructions` to DES-DB-016, the exception to the common data rule to DES-FLW-001, the inputs of DES-FLW-005, finalized the design schema in section 7 and fixed DQ-010 (approved on the Korean version) | owner (insectwood) |
 | v1.8 | 2026-12-26 | Reflected the S7.5 detailed design: added DES-SCR-011 to section 3; the approval screen does not show operations that do not fit the status of the deliverable (approved on the Korean version) | owner (insectwood) |
 | v1.9 | 2026-12-27 | Reflected the S8 detailed design (S8-1): the repetitions, call cap, prompt comparison and judging method of DES-FLW-007 (approved on the Korean version) | owner (insectwood) |
+| v1.10 | 2026-12-28 | Reflected the S8 detailed design (S8-2): in section 9, NFR-006 is measured by a script, and the password of the demo accounts of NFR-005 is `DEMO_PASSWORD` (approved on the Korean version) | owner (insectwood) |

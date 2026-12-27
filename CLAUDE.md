@@ -4,8 +4,8 @@ The AI reads this file first at the start of every session and follows the rules
 (A Korean reading copy for the owner is kept locally as `CLAUDE.ko.md`; it is not committed.)
 
 ## 1. Project overview
-- Name: DevFlow AI (working title)
-- One line: a business system in which AI agents run the Japanese SI phases (requirements -> basic design -> test design) and a human approves at each phase gate.
+- Name: DevFlow AI
+- One line: a business system in which AI agents draft requirements analysis and basic design, the upstream phases of Japanese SI, and a human approves at each phase gate. This is the MVP scope; test design is Phase 2.
 - Purpose: a portfolio that demonstrates AI utilization and AI orchestration skills. Audience: hiring managers for Japanese SI / web development roles, and interviewers for PMO / team-lead roles.
 - Deadline: 2027-01-03 (MVP). Scope details: `docs/00-project/project-definition.en.md`.
 
@@ -61,12 +61,11 @@ scripts/             Helper scripts (e.g. check-doc-parity.sh)
 docs/
   00-project/        Project definition
   01-requirements/   Requirements documents
-  02-architecture/   Architecture and design documents
-  03-database/       ERD, table definitions
-  04-api/            API specification
+  02-architecture/   Architecture and design documents (ERD and API specification included)
   05-test/           Test plans, traceability
   06-decisions/      ADRs
   ai-log/            AI usage log
+  assets/            Demo GIF and screenshots
   process/           Working rules (workflow, DoD, ID rules)
   templates/         Document templates
 infrastructure/      docker, aws (Terraform)
