@@ -5,15 +5,15 @@
 要件定義と基本設計の下書きを AI エージェントが作り、人が承認しなければ次の工程に進めない、SI の上流工程向け業務システムです。
 
 <!-- The demo GIF is added after it is recorded with the real AI.
-![デモ：30 件の要件を AI が分析して矛盾を指摘する。受入条件がないと承認を申請できず、直前のステップを承認した人は次を承認できない。差戻しと 3 段階の承認を経て、基本設計とトレーサビリティ表が生成される](docs/assets/demo.gif)
+![デモ：30 件の要件を AI が分析して矛盾を指摘する。受入条件がないと承認を申請できず、直前のステップを承認した人は次を承認できない。差戻し後に PM が要件を直して再び分析し、3 段階の承認を経て、基本設計とトレーサビリティ表が生成される](docs/assets/demo.gif)
 
-*実際の AI の結果を録画しています。AI の待ち時間と、繰り返しの操作（残りの受入条件候補の採用は API で処理）はカットしています。*
+*実際の AI の結果を録画しています（AI 分析 2 回、基本設計の生成 1 回。2 回目の分析は、差戻し後に要件を直してから実行）。AI の待ち時間と、繰り返しの操作（残りの受入条件候補の採用は API で処理）はカットしています。*
 -->
 
 - **AI は間違える前提で作る**：形式・参照の検証、再試行、呼び出し上限、実行ログ
 - **決めるのは人**：多段階承認、職務分掌（直前のステップを承認した人は次を承認できない）、差戻し
 - **追跡できる**：要件 → 設計項目のトレーサビリティ
-- **効果を確かめる**：プロンプト 2 版を伏せて 5 回ずつ評価。差は確認できず、「改善した」とは書いていません（[評価結果](docs/05-test/eval-results/2026-12-27-analysis-v0.1-v0.2/README.ja.md)）
+- **効果を確かめる**：プロンプトの 2 つの版を、どちらか分からないようにして 5 回ずつ評価。差は確認できず、「改善した」とは書いていません（[評価結果](docs/05-test/eval-results/2026-12-27-analysis-v0.1-v0.2/README.ja.md)）
 
 `Java 21` `Spring Boot 4.2` `Spring Security (JWT)` `PostgreSQL` `Flyway` `React` `TypeScript` `Docker Compose` `GitHub Actions` `Testcontainers` `Anthropic Java SDK`
 
@@ -87,7 +87,7 @@ flowchart LR
 詳しくは[テスト結果報告書](docs/05-test/test-report.ja.md)を参照してください。
 
 ## 動かし方
-必要なものは Docker（Compose を含む）だけです。リポジトリの取得には git を使います。**API キーがなくても、まず偽の AI で試せます。** 偽の AI の結果には、画面に「ダミー」と表示されます。
+必要なものは Docker（Compose を含む）だけです。リポジトリの取得には git を使います。**API キーがなくても、まずダミー AI で試せます。** ダミー AI の結果には、画面に「ダミー」と表示されます。
 
 ### 1. 取得する
 ```
@@ -95,7 +95,7 @@ git clone https://github.com/insectwood/devflow-ai.git
 cd devflow-ai
 ```
 
-### 2. 設定ファイルを作る（秘密の値は自動生成、偽の AI）
+### 2. 設定ファイルを作る（シークレットは自動生成、ダミー AI）
 Windows（PowerShell）
 ```powershell
 function New-Secret($bytes) {
