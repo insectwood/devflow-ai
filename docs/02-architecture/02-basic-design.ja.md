@@ -329,7 +329,7 @@ JSON スキーマは `backend/src/main/resources/schemas/` に置き、S5（分�
 | NFR-002 | §5.4 | 統合テスト（UPDATE/DELETE/TRUNCATE の拒否） |
 | NFR-003 | FLW-001 の手順 6。モデル、`max_tokens`、上限は設定値。月額の上限は設けない（DQ-001） | 2 つの上限それぞれについて、超過時に呼び出しが行われないことのテスト |
 | NFR-004 | FLW-007 | 評価の結果ファイル |
-| NFR-005 | `docker compose up` で app と db を起動する。値は `.env.example` をコピーした `.env` から読み込む。`JWT_SECRET` または `DB_PASSWORD` がなければ起動を止めて理由を表示し、API キーがなければ起動はするが AI の実行だけ 503 とする。`LLM_MODE=fake` にすると、入力に応じた所定の応答を返す偽の `LlmClient` により、キーなしで全体の流れを確認できる（ログのモデル名は `fake`）。Compose は HTTP のため、Cookie の `Secure` を外した local プロファイルを使う。シード（デモ用アカウントとプロジェクト）のパスワードはリポジトリに置かず、`.env` の `DEMO_PASSWORD` から受け取る | 新しい環境で README の手順だけで起動できることの確認 |
+| NFR-005 | `docker compose up` で app と db を起動する。値は `.env.example` をコピーした `.env` から読み込む。`JWT_SECRET` または `DB_PASSWORD` がなければ起動を止めて理由を表示し、API キーがなければ起動はするが AI の実行だけ 503 とする。`LLM_MODE=fake` にすると、入力に応じた所定の応答を返すダミーの `LlmClient` により、キーなしで全体の流れを確認できる（ログのモデル名は `fake`）。Compose は HTTP のため、Cookie の `Secure` を外した local プロファイルを使う。シード（デモ用アカウントとプロジェクト）のパスワードはリポジトリに置かず、`.env` の `DEMO_PASSWORD` から受け取る | 新しい環境で README の手順だけで起動できることの確認 |
 | NFR-006 | インデックス（§5.3）。条件：プロジェクト 20 件、要件は全体の合計で 100 件（プロジェクトあたり 30 件以下）のローカル Docker 環境で、AI 呼び出しを除く API の p95 が 1 秒未満 | 測定スクリプトで p95 と最大値を測定し、結果を記録（TC-109） |
 | NFR-007 | シードとサンプルは架空のデータだけを使う | サンプルとシードのレビューチェックリスト |
 | NFR-008 | `ja`／`en` のメッセージファイル、キー欠落の検査テスト | テスト |
@@ -431,7 +431,7 @@ v0.3 で反映し、第 2 回レビューで 26 件が解決、10 件が一部�
 | v1.0 | 2026-12-22 | ゲート 2 承認。ADR-0002〜ADR-0004 も合わせて承認 | 本人（insectwood） |
 | v1.1 | 2026-12-23 | S1 詳細設計を反映：2.1 に `auth` パッケージを追加し、8章に 405・415・500 のエラーコードを追加（韓国語版で承認） | 本人（insectwood） |
 | v1.2 | 2026-12-24 | S2 詳細設計を反映：2.1 と 2.3 に `common` パッケージを追加（他の業務パッケージは参照しない）（韓国語版で承認） | 本人（insectwood） |
-| v1.3 | 2026-12-24 | S4 詳細設計を反映：2.1 と 2.3 に `logging` パッケージを追加、DES-FLW-001 の分類表に INVALID_RESPONSE を追加、DES-DB-015 に `reason_code` を追加、5.3 の試行のインデックスを unique 制約で代替、7 章のスキーマ確定時期を S5・S7 に変更、NFR-005 の偽の応答の表現を修正（韓国語版で承認） | 本人（insectwood） |
+| v1.3 | 2026-12-24 | S4 詳細設計を反映：2.1 と 2.3 に `logging` パッケージを追加、DES-FLW-001 の分類表に INVALID_RESPONSE を追加、DES-DB-015 に `reason_code` を追加、5.3 の試行のインデックスを unique 制約で代替、7 章のスキーマ確定時期を S5・S7 に変更、NFR-005 のダミー応答の表現を修正（韓国語版で承認） | 本人（insectwood） |
 | v1.4 | 2026-12-24 | S4-2 の実装前の確認を反映：DES-FLW-001 の 10 で期限切れの実行も破棄し、DES-DB-013 に `purpose` の説明を追加（韓国語版で承認） | 本人（insectwood） |
 | v1.5 | 2026-12-25 | S5 詳細設計を反映：DES-DB-008・009 に `seq` を追加し、DES-DB-009 の `adopted` を削除（要件の受入条件から判定する）。DES-FLW-002 に分析後に変更された要件の採用拒否を追加し、7 章の分析スキーマを確定した。8 章に NO_REQUIREMENTS、ANALYSIS_NOT_LATEST、REQUIREMENT_NOT_ANALYZED を追加し、DES-FLW-001 に実行時プロンプトの置き場所を明記した（韓国語版で承認） | 本人（insectwood） |
 | v1.6 | 2026-12-26 | S6 詳細設計を反映：4.1 に承認・差戻しの URL に対するアクセス規則の例外、DES-DB-012 に UNIQUE 制約（5.3 の履歴インデックスの代わり）、DES-FLW-004 に職務分掌のテストケース 6、8 章に NOT_IN_REVIEW と SUBMIT_PRECONDITION_FAILED の details の形式を追加した（韓国語版で承認） | 本人（insectwood） |

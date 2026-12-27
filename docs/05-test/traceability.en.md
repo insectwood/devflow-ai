@@ -1,9 +1,9 @@
 # Traceability Matrix (DevFlow AI)
 
 - Document ID: traceability
-- Version: v1.13
+- Version: v1.14
 - Status: Approved (2026-12-28, approved on the Korean version)
-- Parent documents: 01-requirements v1.0, 02-basic-design v1.9
+- Parent documents: 01-requirements v1.0, 02-basic-design v1.10
 - TC-106: the owner ran `evalTest` once on 2026-12-27 and it passed. For the numbers and limits, see the evaluation results document (`05-test/eval-results/2026-12-27-analysis-v0.1-v0.2/`)
 - TC-104 and TC-105: checked by eye by the owner on 2026-12-27 and passed. Check stack (fake AI), Chrome, 1280px and 390px, PM, PMO, customer and VIEWER. Saving while offline was also checked
 - TC-100 (live): run by the owner on 2026-12-26 and passed. For the numbers, see the S7 AI usage log
@@ -30,13 +30,13 @@
 ## 2. Non-functional requirements
 | NFR | Status | DES | Implementation | TC | Remaining |
 |---|---|---|---|---|---|
-| NFR-001 | Partial (S1, S4-1, S4-2, S5) | DES-FLW-006, DES-DB-001 | BCrypt, keys in environment variables, input values not logged, CSRF, gitleaks in CI, log masking (`logging` package), no original text in the run log (input summary, validation messages), bodies hidden from VIEWER | TC-001, TC-008, TC-009, TC-011, TC-039, TC-053, TC-056, TC-067 | grep of the build output |
+| NFR-001 | Implemented (S1, S4-1, S4-2, S5, S8-2) | DES-FLW-006, DES-DB-001 | BCrypt, keys in environment variables, input values not logged, CSRF, gitleaks in CI, log masking (`logging` package), no original text in the run log (input summary, validation messages), bodies hidden from VIEWER, key check of the build output (`scripts/check-build-secrets.sh`) | TC-001, TC-008, TC-009, TC-011, TC-039, TC-053, TC-056, TC-067, TC-111 | None |
 | NFR-002 | Implemented (S2, S4-2, S6) | DES-DB-006, DES-DB-011~015 | Append-only triggers on the approval route history and the 3 run log tables, repositories that only insert and read, triggers and unique constraints of the approval records and snapshots | TC-022, TC-052, TC-082 | Separate DB users (phase 2, basic design 5.4) |
 | NFR-003 | Implemented (S4-1, S4-2, S7) | DES-FLW-001 | One call = one HTTP request, configurable model, `max_tokens` and caps, input and daily cap check immediately before every call, caps fixed by measurement (input 200,000 characters) | TC-035, TC-037, TC-045, TC-068, TC-070 (live, passed), TC-094 | Measuring time and cost with long original texts (the TC-070 samples are short) |
 | NFR-004 | Implemented (S8-1): the repeated evaluation was run and judged, and the result recorded. No pass criterion is set (DQ-011) | DES-FLW-007 | `evalTest`, `evalReport`, computation of the evaluation and generation of the judging files, prompt v0.1 (test resource) | TC-106 (passed), TC-107 | None (the limit that the result comes from 1 sample is recorded in the results document) |
-| NFR-005 | Partial (S0, S1, S4-1, S4-2, S5, S7) | DES-FLW-001 | Docker Compose, `DB_PASSWORD` and `JWT_SECRET` required, startup without an API key, fake LLM mode (fake responses for analysis and design), 503 for AI runs without a key | TC-010, TC-038, TC-054, TC-069, TC-099 | demo data, check in a clean environment using only the README |
-| NFR-006 | Partial (S2, S3, S4-2, S7) | DES-DB-003, DES-DB-007, DES-DB-011~012, DES-DB-013~014, DES-DB-017~018 | Indexes on `design_items(design_document_id)`, `design_item_requirements(requirement_id)`, `project_members(user_id)`, `requirements(project_id, code)`, `agent_runs(project_id, started_at)` and `agent_run_attempts(agent_run_id, attempt_no)`, unique constraints of the approval records and snapshots |  | Other indexes, response time measurement |
-| NFR-007 | Not implemented | | | | |
+| NFR-005 | Partial (S0, S1, S4-1, S4-2, S5, S7, S8-2) | DES-FLW-001 | Docker Compose, `DB_PASSWORD` and `JWT_SECRET` required, startup without an API key, fake LLM mode (fake responses for analysis and design), 503 for AI runs without a key, demo data (`scripts/demo`), how to run in the README | TC-010, TC-038, TC-054, TC-069, TC-099, TC-108, TC-110 (not run) | Check in a new environment using only the README (TC-110, owner) |
+| NFR-006 | Implemented (S2, S3, S4-2, S7, S8-2) | DES-DB-003, DES-DB-007, DES-DB-011~012, DES-DB-013~014, DES-DB-017~018 | Indexes on `design_items(design_document_id)`, `design_item_requirements(requirement_id)`, `project_members(user_id)`, `requirements(project_id, code)`, `agent_runs(project_id, started_at)` and `agent_run_attempts(agent_run_id, attempt_no)`, unique constraints of the approval records and snapshots, response time measurement (`scripts/measure-response-time.mjs`) | TC-109 | None (concurrent load is not verified) |
+| NFR-007 | Implemented (S8-2) |  | Searched to confirm that the data and documents in the repository are fictional (the author's own commit information excluded) | TC-112 | None |
 | NFR-008 | Partial (S1~S7) | DES-SCR-001~004, DES-SCR-006~007, DES-SCR-009 | `messages_ja`, `messages_en`, date and number formatting (`messages/format.ts`) | TC-013 | Language switching is phase 3 |
 
 ## 3. Approval history
@@ -56,3 +56,4 @@
 | v1.11 | 2026-12-27 | Reflected the results of the checks of TC-104 and TC-105 (approved on the Korean version) | owner (insectwood) |
 | v1.12 | 2026-12-27 | Reflected S8-1: NFR-004, TC-106 and TC-107 (approved on the Korean version) | owner (insectwood) |
 | v1.13 | 2026-12-28 | Reflected the result of the TC-106 run: NFR-004 updated (approved on the Korean version) | owner (insectwood) |
+| v1.14 | 2026-12-28 | Reflected S8-2: NFR-001, 005 to 007, TC-108~112 (approved on the Korean version) | owner (insectwood) |

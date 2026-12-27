@@ -4,11 +4,9 @@ English | [日本語](README.ja.md)
 
 A business system for the upstream phases of Japanese SI: AI agents draft the requirements analysis and the basic design, and nothing moves to the next phase until a person approves it.
 
-<!-- The demo GIF is added after it is recorded with the real AI.
 ![Demo: the AI analyses 30 requirements and points out a contradiction; approval cannot be requested without acceptance criteria; whoever approved the previous step cannot approve the next; after a rejection the PM fixes a requirement and runs the analysis again, and after a three-step approval, the basic design and the traceability table are generated](docs/assets/demo.gif)
 
 *Recorded with real AI results (two AI analyses and one basic design generation; the second analysis ran after a requirement was fixed following the rejection). Waiting for the AI and repeated operations (the remaining acceptance criteria were adopted through the API) are cut.*
--->
 
 - **Built on the premise that AI makes mistakes:** format and reference validation, retries, call caps, run logs
 - **People decide:** multi-step approval, segregation of duties (whoever approved the previous step cannot approve the next), rejection (差戻し)
