@@ -1,0 +1,107 @@
+{
+  "description": "Problems planted on purpose, for a person to compare with the AI findings. Never part of the AI input.",
+  "issues": [
+    {
+      "id": "C1",
+      "kind": "CONTRADICTION",
+      "requirement_codes": [
+        "REQ-003",
+        "REQ-004"
+      ],
+      "note": "Orders over the credit limit cannot be registered, yet can be with approval."
+    },
+    {
+      "id": "C2",
+      "kind": "CONTRADICTION",
+      "requirement_codes": [
+        "REQ-022",
+        "REQ-023"
+      ],
+      "note": "Discount rate is free, yet over 10% needs approval."
+    },
+    {
+      "id": "C3",
+      "kind": "CONTRADICTION",
+      "requirement_codes": [
+        "REQ-009",
+        "REQ-024"
+      ],
+      "note": "Shipping cut-off is 17:00 in one and 15:00 in the other."
+    },
+    {
+      "id": "C4",
+      "kind": "CONTRADICTION",
+      "requirement_codes": [
+        "REQ-026",
+        "REQ-027"
+      ],
+      "note": "Available around the clock, yet stopped every night for backup."
+    },
+    {
+      "id": "A1",
+      "kind": "AMBIGUOUS",
+      "requirement_codes": [
+        "REQ-008"
+      ],
+      "note": "\"As early as possible\" has no deadline."
+    },
+    {
+      "id": "A2",
+      "kind": "AMBIGUOUS",
+      "requirement_codes": [
+        "REQ-013"
+      ],
+      "note": "\"Low stock\" has no threshold, and the order quantity is unstated."
+    },
+    {
+      "id": "A3",
+      "kind": "AMBIGUOUS",
+      "requirement_codes": [
+        "REQ-025"
+      ],
+      "note": "\"Comfortable speed\" has no response time."
+    },
+    {
+      "id": "A4",
+      "kind": "AMBIGUOUS",
+      "requirement_codes": [
+        "REQ-028"
+      ],
+      "note": "Roles and their allowed operations are not defined."
+    },
+    {
+      "id": "A5",
+      "kind": "AMBIGUOUS",
+      "requirement_codes": [
+        "REQ-029"
+      ],
+      "note": "\"A certain period\" is not a retention period."
+    },
+    {
+      "id": "A6",
+      "kind": "AMBIGUOUS",
+      "requirement_codes": [
+        "REQ-030"
+      ],
+      "note": "Range and period of the data to migrate are unstated."
+    },
+    {
+      "id": "M1",
+      "kind": "MISSING",
+      "requirement_codes": [],
+      "note": "No handling of returned goods."
+    },
+    {
+      "id": "M2",
+      "kind": "MISSING",
+      "requirement_codes": [],
+      "note": "No sign-in or user management, although roles are assumed."
+    },
+    {
+      "id": "M3",
+      "kind": "MISSING",
+      "requirement_codes": [],
+      "note": "Invoices cover shipped orders, but nothing records a shipment."
+    }
+  ]
+}

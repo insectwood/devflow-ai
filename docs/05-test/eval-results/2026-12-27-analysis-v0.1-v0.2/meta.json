@@ -1,0 +1,18 @@
+{
+  "startedAt" : "2026-12-26T17:41:18.503223Z",
+  "model" : "claude-sonnet-5-6",
+  "effort" : "medium",
+  "maxTokens" : 16000,
+  "callTimeout" : "PT2M",
+  "runTimeout" : "PT4M",
+  "pauseBetweenRunsSeconds" : 20,
+  "callLimit" : 25,
+  "inputPriceUsdPerMillion" : 2.0,
+  "outputPriceUsdPerMillion" : 10.0,
+  "answerReceived" : true,
+  "callsMade" : 15,
+  "finished" : true,
+  "stoppedBecause" : null,
+  "notStarted" : [ ],
+  "comparison" : "The only difference between A and B is the prompt file. The text sent to the model differs between v0.1 and v0.2 by one paragraph (the instruction not to add notes to candidates). Both use the common rule about data (PromptData) of the current code."
+}

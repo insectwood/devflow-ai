@@ -13,6 +13,3 @@ target/
 
 # Korean reading copies (owner only, never commit)
 *.ko.md
-
-# Evaluation results stay local until the judging is finished (DES-FLW-007). Remove this rule to commit them.
-docs/05-test/eval-results/*-analysis-v0.1-v0.2/
