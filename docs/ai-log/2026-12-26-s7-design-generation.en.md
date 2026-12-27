@@ -39,7 +39,7 @@ The detail design (v1.0) was written by a separate Claude session, and the owner
 - There are 12 screen designs but only 4 API designs. **0 uncovered requirements does not mean the design is complete.**
 - TC-092 checks only the naming of the request tags and the wording of the common rule, not whether the model follows them.
 - The 2 prompt rules, 「要確認：」 and the limit of 40 items are only in the prompt and are not validated.
-- The effect of analysis prompt v0.2 was only seen in the number of candidates with notes in one run each of v0.1 and v0.2 (compared in the S8 evaluation).
+- The effect of analysis prompt v0.2 was only seen in the number of candidates with notes in one run each of v0.1 and v0.2. In the repeated evaluation of S8, neither v0.1 (0/193) nor v0.2 (0/199) had notes, so no effect of v0.2 was confirmed.
 - During the screen check, compose was first started without `LLM_MODE=fake`. It was noticed before any AI call, and the volume was deleted and the stack started again.
 - The only automated test for the screen is the message key check (TC-013). The screen check covered the flows of PM, PMO and customer; the screen of a VIEWER was not looked at.
 
@@ -55,6 +55,6 @@ The owner ran it and it passed. It was run once with the default settings, and e
 - The 32 design items: SCR 12, API 4, DB 10, FLW 6
 - Regeneration: for a rejection (差戻し) comment that pointed at "the error behavior of screens and processing", 22 SCR, API and FLW items changed and the 10 DB items stayed the same
 - The design had no number that the requirements do not state, and 28 of the 32 items had 要確認
-- Analysis candidates with notes: 5 of 39 with v0.1, 0 of 34 with v0.2
+- Analysis candidates with notes: 5 of 39 in TC-070 (v0.1), 0 of 34 in TC-100 (v0.2). Each is one run, and the wording of the common rule also changed in between, so this cannot be called an effect of v0.2
 - Planted problems: 11 of 13 found. The contradiction between REQ-022 and 023 was classified as an ambiguity, and returns were only mentioned inside another finding
 - These results are from one run each, and **a separate Claude session read and judged them**
