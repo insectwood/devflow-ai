@@ -45,8 +45,24 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform {
-        // Live tests call the real API and need a key; run them with liveTest
-        excludeTags 'live'
+        // Live and evaluation tests call the real API and need a key; run them with liveTest or evalTest.
+        // evalReport reads the result files of an evaluation and has nothing to do in a normal build.
+        excludeTags 'live', 'eval', 'eval-report'
+    }
+}
+
+// Gives a task the API key of the repository's .env. Only the key is read, and it is never printed.
+def useApiKey = { Test task ->
+    def envFile = file('../.env')
+    task.doFirst {
+        def line = envFile.exists()
+                ? envFile.readLines('UTF-8').find { it.replace('\uFEFF', '') ==~ /\s*ANTHROPIC_API_KEY\s*=.*/ }
+                : null
+        def key = line == null ? '' : line.substring(line.indexOf('=') + 1).trim().replaceAll(/^["']|["']$/, '')
+        if (key.isEmpty()) {
+            throw new GradleException('Set ANTHROPIC_API_KEY in the .env file at the repository root.')
+        }
+        task.environment 'ANTHROPIC_API_KEY', key
     }
 }
 
@@ -71,16 +87,41 @@ tasks.register('liveTest', Test) {
         showStandardStreams = true
         events 'passed', 'failed'
     }
-    def envFile = file('../.env')
-    doFirst {
-        // Only the key is read, and it is never printed
-        def line = envFile.exists()
-                ? envFile.readLines('UTF-8').find { it.replace('\uFEFF', '') ==~ /\s*ANTHROPIC_API_KEY\s*=.*/ }
-                : null
-        def key = line == null ? '' : line.substring(line.indexOf('=') + 1).trim().replaceAll(/^["']|["']$/, '')
-        if (key.isEmpty()) {
-            throw new GradleException('Set ANTHROPIC_API_KEY in the .env file at the repository root.')
-        }
-        environment 'ANTHROPIC_API_KEY', key
+    useApiKey(it)
+}
+
+// The repeated evaluation (DES-FLW-007, TC-106). It costs money and runs once: it refuses to start when a
+// result folder exists.
+tasks.register('evalTest', Test) {
+    group = 'verification'
+    description = 'Runs the repeated evaluation against the real Anthropic API.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'eval'
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'failed'
+        exceptionFormat = 'full'
+    }
+    useApiKey(it)
+}
+
+// Makes missing judging files and, when the judging is complete, the tally. No AI call, no key, no Docker.
+tasks.register('evalReport', Test) {
+    group = 'verification'
+    description = 'Builds the judging files and the tally from the evaluation results.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'eval-report'
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'failed'
+        exceptionFormat = 'full'
     }
 }

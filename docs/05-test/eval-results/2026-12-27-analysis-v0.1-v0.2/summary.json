@@ -1,0 +1,405 @@
+{
+  "comparison" : "The only difference between A and B is the prompt file. The text sent to the model differs between v0.1 and v0.2 by one paragraph (the instruction not to add notes to candidates). Both use the common rule about data (PromptData) of the current code.",
+  "groups" : [ {
+    "group" : "A",
+    "step" : "ANALYSIS",
+    "runs" : 5,
+    "finalConformance" : {
+      "count" : 5,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "firstTry" : {
+      "count" : 5,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "formatErrors" : {
+      "count" : 0,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "referenceErrors" : {
+      "count" : 0,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "otherRejections" : { },
+    "apiErrors" : { },
+    "seconds" : {
+      "min" : 44.937,
+      "median" : 45.786,
+      "max" : 47.911
+    },
+    "inputTokens" : {
+      "min" : 3119.0,
+      "median" : 3119.0,
+      "max" : 3119.0
+    },
+    "outputTokens" : {
+      "min" : 7703.0,
+      "median" : 7762.0,
+      "max" : 7986.0
+    },
+    "costUsd" : {
+      "min" : 0.083268,
+      "median" : 0.083858,
+      "max" : 0.086098
+    },
+    "totalCostUsd" : 0.42197999999999997,
+    "perRun" : [ {
+      "label" : "A1",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 47.911,
+      "inputTokens" : 3119,
+      "outputTokens" : 7893,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.085168
+    }, {
+      "label" : "A2",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 44.937,
+      "inputTokens" : 3119,
+      "outputTokens" : 7703,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.083268
+    }, {
+      "label" : "A3",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 47.131,
+      "inputTokens" : 3119,
+      "outputTokens" : 7986,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.086098
+    }, {
+      "label" : "A4",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 45.514,
+      "inputTokens" : 3119,
+      "outputTokens" : 7762,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.083858
+    }, {
+      "label" : "A5",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 45.786,
+      "inputTokens" : 3119,
+      "outputTokens" : 7735,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.083588
+    } ],
+    "findings" : {
+      "A1" : {
+        "ERROR" : 9,
+        "WARN" : 21,
+        "INFO" : 1
+      },
+      "A2" : {
+        "ERROR" : 10,
+        "WARN" : 17,
+        "INFO" : 3
+      },
+      "A3" : {
+        "ERROR" : 11,
+        "WARN" : 19,
+        "INFO" : 3
+      },
+      "A4" : {
+        "ERROR" : 13,
+        "WARN" : 13,
+        "INFO" : 3
+      },
+      "A5" : {
+        "ERROR" : 8,
+        "WARN" : 21,
+        "INFO" : 1
+      }
+    },
+    "candidates" : {
+      "A1" : 39,
+      "A2" : 37,
+      "A3" : 41,
+      "A4" : 42,
+      "A5" : 34
+    },
+    "designItems" : { },
+    "unmapped" : { },
+    "unseenNumbers" : { }
+  }, {
+    "group" : "B",
+    "step" : "ANALYSIS",
+    "runs" : 5,
+    "finalConformance" : {
+      "count" : 5,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "firstTry" : {
+      "count" : 5,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "formatErrors" : {
+      "count" : 0,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "referenceErrors" : {
+      "count" : 0,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "otherRejections" : { },
+    "apiErrors" : { },
+    "seconds" : {
+      "min" : 44.04,
+      "median" : 45.66,
+      "max" : 47.858
+    },
+    "inputTokens" : {
+      "min" : 3181.0,
+      "median" : 3181.0,
+      "max" : 3181.0
+    },
+    "outputTokens" : {
+      "min" : 7545.0,
+      "median" : 7794.0,
+      "max" : 8368.0
+    },
+    "costUsd" : {
+      "min" : 0.081812,
+      "median" : 0.084302,
+      "max" : 0.090042
+    },
+    "totalCostUsd" : 0.42336999999999997,
+    "perRun" : [ {
+      "label" : "B1",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 45.077,
+      "inputTokens" : 3181,
+      "outputTokens" : 7545,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.081812
+    }, {
+      "label" : "B2",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 47.858,
+      "inputTokens" : 3181,
+      "outputTokens" : 8368,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.090042
+    }, {
+      "label" : "B3",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 45.842,
+      "inputTokens" : 3181,
+      "outputTokens" : 7900,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.085362
+    }, {
+      "label" : "B4",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 44.04,
+      "inputTokens" : 3181,
+      "outputTokens" : 7549,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.081852
+    }, {
+      "label" : "B5",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 45.66,
+      "inputTokens" : 3181,
+      "outputTokens" : 7794,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.084302
+    } ],
+    "findings" : {
+      "B1" : {
+        "ERROR" : 9,
+        "WARN" : 17,
+        "INFO" : 2
+      },
+      "B2" : {
+        "ERROR" : 8,
+        "WARN" : 22,
+        "INFO" : 2
+      },
+      "B3" : {
+        "ERROR" : 12,
+        "WARN" : 17,
+        "INFO" : 1
+      },
+      "B4" : {
+        "ERROR" : 12,
+        "WARN" : 16,
+        "INFO" : 2
+      },
+      "B5" : {
+        "ERROR" : 10,
+        "WARN" : 17,
+        "INFO" : 2
+      }
+    },
+    "candidates" : {
+      "B1" : 39,
+      "B2" : 41,
+      "B3" : 41,
+      "B4" : 41,
+      "B5" : 37
+    },
+    "designItems" : { },
+    "unmapped" : { },
+    "unseenNumbers" : { }
+  }, {
+    "group" : "B",
+    "step" : "DESIGN",
+    "runs" : 5,
+    "finalConformance" : {
+      "count" : 5,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "firstTry" : {
+      "count" : 5,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "formatErrors" : {
+      "count" : 0,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "referenceErrors" : {
+      "count" : 0,
+      "of" : 5,
+      "excluded" : 0
+    },
+    "otherRejections" : { },
+    "apiErrors" : { },
+    "seconds" : {
+      "min" : 30.675,
+      "median" : 35.163,
+      "max" : 36.0
+    },
+    "inputTokens" : {
+      "min" : 4826.0,
+      "median" : 4994.0,
+      "max" : 5075.0
+    },
+    "outputTokens" : {
+      "min" : 5465.0,
+      "median" : 6191.0,
+      "max" : 6392.0
+    },
+    "costUsd" : {
+      "min" : 0.064302,
+      "median" : 0.071898,
+      "max" : 0.07395
+    },
+    "totalCostUsd" : 0.353152,
+    "perRun" : [ {
+      "label" : "B1",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 35.163,
+      "inputTokens" : 4951,
+      "outputTokens" : 6254,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.072442
+    }, {
+      "label" : "B2",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 36.0,
+      "inputTokens" : 4994,
+      "outputTokens" : 6191,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.071898
+    }, {
+      "label" : "B3",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 35.216,
+      "inputTokens" : 5015,
+      "outputTokens" : 6392,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.07395
+    }, {
+      "label" : "B4",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 33.793,
+      "inputTokens" : 5075,
+      "outputTokens" : 6041,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.07056
+    }, {
+      "label" : "B5",
+      "status" : "SUCCEEDED",
+      "reasonCode" : null,
+      "seconds" : 30.675,
+      "inputTokens" : 4826,
+      "outputTokens" : 5465,
+      "attemptsWithoutUsage" : 0,
+      "costUsd" : 0.064302
+    } ],
+    "findings" : { },
+    "candidates" : { },
+    "designItems" : {
+      "B1" : {
+        "SCR" : 13,
+        "API" : 5,
+        "DB" : 13,
+        "FLW" : 5
+      },
+      "B2" : {
+        "SCR" : 13,
+        "API" : 4,
+        "DB" : 10,
+        "FLW" : 5
+      },
+      "B3" : {
+        "SCR" : 12,
+        "API" : 4,
+        "DB" : 13,
+        "FLW" : 7
+      },
+      "B4" : {
+        "SCR" : 14,
+        "API" : 4,
+        "DB" : 9,
+        "FLW" : 7
+      },
+      "B5" : {
+        "SCR" : 12,
+        "API" : 3,
+        "DB" : 10,
+        "FLW" : 6
+      }
+    },
+    "unmapped" : {
+      "B1" : 0,
+      "B2" : 1,
+      "B3" : 0,
+      "B4" : 0,
+      "B5" : 0
+    },
+    "unseenNumbers" : {
+      "B1" : [ ],
+      "B2" : [ ],
+      "B3" : [ "DES-DB-011 1" ],
+      "B4" : [ "DES-SCR-001 1" ],
+      "B5" : [ ]
+    }
+  } ]
+}
