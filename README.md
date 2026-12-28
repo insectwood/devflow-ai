@@ -158,6 +158,7 @@ Rules such as not implementing an unapproved design are in the [working rules](C
 
 ## Documents, limits, roadmap
 - [Requirements](docs/01-requirements/01-requirements.en.md), [basic design](docs/02-architecture/02-basic-design.en.md) (ERD and API specification included)
+- [Detailed designs](docs/02-architecture/details/)
 - [Traceability matrix](docs/05-test/traceability.en.md), [test report](docs/05-test/test-report.en.md)
 - [ADRs](docs/06-decisions/), [workflow](docs/process/workflow.en.md)
 

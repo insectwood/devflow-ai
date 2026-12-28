@@ -158,6 +158,7 @@ docker compose down -v     # データも削除します
 
 ## ドキュメント、制約、ロードマップ
 - [要件定義書](docs/01-requirements/01-requirements.ja.md)、[基本設計書](docs/02-architecture/02-basic-design.ja.md)（ERD と API 仕様を含む）
+- [詳細設計](docs/02-architecture/details/)
 - [トレーサビリティ表](docs/05-test/traceability.ja.md)、[テスト結果報告書](docs/05-test/test-report.ja.md)
 - [ADR](docs/06-decisions/)、[開発の進め方](docs/process/workflow.ja.md)
 

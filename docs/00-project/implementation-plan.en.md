@@ -1,7 +1,7 @@
 # Implementation Plan
 
 - Document ID: implementation-plan
-- Version: v1.1
+- Version: v1.2
 - Status: Approved (2026-12-22, approver: owner (insectwood); v1.1 change approved 2026-12-26; approved on the Korean version)
 - Parent documents: 01-requirements v1.0, 02-basic-design v1.0
 
@@ -10,7 +10,7 @@ Every slice follows the same order.
 1. Write a short detail design (request and response fields, validation, migration, main classes, test cases) and confirm it.
 2. Implement on a branch (like `feature/s1-auth`), writing tests together with the code.
 3. Open a PR and have the Reviewer (separate session) check it.
-4. The owner reads the code and merges it (Gate ③). The detail design is recorded in the PR description in English and Japanese.
+4. The owner reads the code and merges it (Gate ③). The plan was to record the detail design in the PR description in English and Japanese, but this was not done. So on 2026-12-28 it was translated and put into the repository under `docs/02-architecture/details/`.
 
 **Common completion criteria**: tests for the REQs pass, CI succeeds, the behavior can be checked with `docker compose up`, and there are no secrets.
 
@@ -60,3 +60,4 @@ When cutting, screens are reduced first. Approval rules, validation and retry, a
 |---|---|---|---|
 | v1.0 | 2026-12-22 | Approval | owner (insectwood) |
 | v1.1 | 2026-12-26 | Added the S7.5 screen cleanup. The target date of S8 is unchanged (approved on the Korean version) | owner (insectwood) |
+| v1.2 | 2026-12-28 | Section 1, step 4: reflected that the detailed designs were not recorded in the PR descriptions and were put into the repository (approved on the Korean version) | owner (insectwood) |
