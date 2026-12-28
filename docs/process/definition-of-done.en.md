@@ -34,7 +34,11 @@
 - [ ] No `*.ko.md` file is staged for commit
 
 ## At 2027-01-03 (MVP complete)
-- [ ] Runs locally with `docker compose up`
-- [ ] Slices 1 and 2 work and the approval gate functions
-- [ ] All documents and the traceability table are in git
-- [ ] README has an overview, run instructions, a demo GIF and the roadmap
+- [x] Runs locally with `docker compose up`
+  - Evidence: TC-110 passed (2026-12-28, owner). Not run again with the README corrected afterwards
+- [x] Slices 1 and 2 work and the approval gate functions
+  - Evidence: 304 backend automated tests, TC-100 (2026-12-26, real AI), TC-104 (2026-12-27)
+- [x] All documents and the traceability table are in git
+  - Evidence: the document list of project-definition v0.2 (no test plan document and no separate risk register) and traceability v1.15. Detailed designs are not in that list and are not in git
+- [x] README has an overview, run instructions, a demo GIF and the roadmap
+  - Evidence: `README.md`, `README.ja.md`
