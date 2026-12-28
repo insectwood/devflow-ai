@@ -39,6 +39,6 @@
 - [x] Slices 1 and 2 work and the approval gate functions
   - Evidence: 304 backend automated tests, TC-100 (2026-12-26, real AI), TC-104 (2026-12-27)
 - [x] All documents and the traceability table are in git
-  - Evidence: the document list of project-definition v0.2 (no test plan document and no separate risk register) and traceability v1.15. Detailed designs are not in that list and are not in git
+  - Evidence: the document list of project-definition v0.2 (no test plan document and no separate risk register) and traceability v1.15. Detailed designs are in `docs/02-architecture/details/`; the plan was to record them in the PR descriptions, but this was not done, so they were put into the repository on 2026-12-28
 - [x] README has an overview, run instructions, a demo GIF and the roadmap
   - Evidence: `README.md`, `README.ja.md`
