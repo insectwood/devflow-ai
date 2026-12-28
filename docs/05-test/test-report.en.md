@@ -1,9 +1,9 @@
 # Test Report (DevFlow AI)
 
 - Document ID: test-report
-- Version: v1.0
+- Version: v1.1
 - Status: Approved (2026-12-28, approved on the Korean version)
-- Parent documents: 01-requirements v1.0, 02-basic-design v1.10, traceability v1.13
+- Parent documents: 01-requirements v1.0, 02-basic-design v1.10, traceability v1.15
 
 ## 1. Target and environment
 - Code under test: `66442bb075c28f23721172de21a984820dac3233`. Commits after it change documents only.
@@ -160,13 +160,14 @@ Method: **Automated** = the automated tests of section 2, **Owner** = by the own
 | 107 | Aggregation of the evaluation | NFR-004 | Automated | EvaluationMetricsTests, ResultFolderTests, EvaluationRunTests | Passed |
 | 108 | Demo data | NFR-005 | Command run | - | Passed |
 | 109 | Read APIs within 1 second | NFR-006 | Command run (script) | - | Passed |
-| 110 | Run from a new folder using only the README | NFR-005 | Owner | - | **Not run** |
+| 110 | Run from a new folder using only the README | NFR-005 | Owner | - | Passed (2026-12-28) |
 | 111 | No key in the build output | NFR-001 | Command run (script) | - | Passed |
 | 112 | No real company or personal information | NFR-007 | Command run (search) | - | Passed |
 
 - The numbers of TC-001 to 103 and 107 all appear in the test code (ranges included). None is missing. TC-104 and 105 are checked by a person and have no test code; TC-108 to 112 are not automated tests. The matching used the numbers written in the test code; whether each test covers the whole of its TC was not reviewed again.
 - The requirements of TC-101 to 105 are those handled by the screens (DES-SCR-011).
 - TC-112: searched 413 tracked files for mail addresses, telephone numbers, postal codes, company forms and PC paths; 0 findings. The author's own commit information is excluded.
+- TC-110: on 2026-12-28 the owner cloned into a new folder and ran it following only the README. Login with the four accounts, the 30 requirements and the analysis by the fake AI were checked. However, the owner could not readily find in the README what the login password was. A description of the password and the command to show it again were added above the login table in the README; it was not run again with the corrected README.
 
 ## 4. Summary of the AI evaluation
 Analysis prompts v0.1 and v0.2 were each run 5 times (2026-12-27). Planted problems found: 60/65 and 61/65; kind also correct: 55/65 and 57/65. No difference between the two versions was confirmed. An AI judged the results and a person checked 26 of the 130 cells. There is one sample. Details: [evaluation results](eval-results/2026-12-27-analysis-v0.1-v0.2/README.en.md)
@@ -216,9 +217,9 @@ No defect tracker was kept. Listed below, from the AI usage log, are defects in 
 - Browsers other than Chrome
 - HTTPS configuration and AWS deployment
 - The real AI tests (TC-040, 070, 100) on the current code
-- Running from a new environment using only the README (TC-110)
 
 ## 8. Approval history
 | Version | Date | Content | Approver |
 |---|---|---|---|
 | v1.0 | 2026-12-28 | Test report. Approved on condition that TCs are matched with test classes, defects added and screenshots included (approved on the Korean version) | owner (insectwood) |
+| v1.1 | 2026-12-28 | Reflected the result of TC-110 and the README fix; traceability v1.15 (approved on the Korean version) | owner (insectwood) |

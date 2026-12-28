@@ -126,6 +126,8 @@ docker compose --profile demo run --rm demo
 ```
 Open http://localhost:8080 and log in. The first build takes a few minutes.
 
+All four accounts share one password: the `DEMO_PASSWORD` value shown at the end of step 2. To show it again: PowerShell: `Select-String '^DEMO_PASSWORD=' .env` / macOS / Linux: `grep '^DEMO_PASSWORD=' .env`
+
 | Login ID | Role |
 |---|---|
 | `demo-pm` | PM: requirements, AI runs, submission, first approval step |

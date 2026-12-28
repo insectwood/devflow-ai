@@ -126,6 +126,8 @@ docker compose --profile demo run --rm demo
 ```
 http://localhost:8080 を開いてログインします。初回のビルドには数分かかります。
 
+パスワードは 4 つのアカウントで共通で、手順 2 の最後に表示された DEMO_PASSWORD の値です。もう一度表示するには、PowerShell: `Select-String '^DEMO_PASSWORD=' .env` / macOS / Linux: `grep '^DEMO_PASSWORD=' .env`
+
 | ログイン ID | 役割 |
 |---|---|
 | `demo-pm` | PM：要件の管理、AI の実行、申請、1 段目の承認 |

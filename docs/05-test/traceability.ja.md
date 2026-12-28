@@ -1,9 +1,10 @@
 # トレーサビリティ表（DevFlow AI）
 
 - 文書 ID：traceability
-- 版数：v1.14
+- 版数：v1.15
 - 状態：承認済み（2026-12-28、韓国語版で承認）
 - 根拠文書：01-requirements v1.0、02-basic-design v1.10
+- TC-110：2026-12-28 に本人が新しいフォルダに clone し、README だけを見て実行して合格。4 つのアカウントのログイン、要件 30 件、ダミー AI の分析を確認
 - TC-106：2026-12-27 に本人が `evalTest` を 1 回実行し、成功しました。数値と限界は評価結果の文書（`05-test/eval-results/2026-12-27-analysis-v0.1-v0.2/`）を参照してください
 - TC-104、TC-105：2026-12-27 に本人が目視で確認し、成功しました。確認用の環境（疑似 AI）、Chrome、1280px と 390px、PM・PMO・顧客・VIEWER。通信が切れた状態での保存も確認しました
 - TC-100（live）：2026-12-26 に本人が実行し、成功しました。数値は S7 の AI 利用ログを参照してください
@@ -34,7 +35,7 @@
 | NFR-002 | 実装済み（S2、S4-2、S6） | DES-DB-006, DES-DB-011~015 | 承認ルート変更履歴と実行ログ 3 テーブルの追記専用トリガー、登録と参照のみを行うリポジトリ、承認記録とスナップショットのトリガーと一意制約 | TC-022, TC-052, TC-082 | DB ユーザーの分離（フェーズ 2、基本設計 5.4） |
 | NFR-003 | 実装済み（S4-1、S4-2、S7） | DES-FLW-001 | 1 回の呼び出し = HTTP リクエスト 1 件、モデル・`max_tokens`・上限は設定値、毎回の呼び出し直前に入力上限と 1 日の上限を確認、測定で確定した上限（入力 200,000 文字） | TC-035, TC-037, TC-045, TC-068, TC-070（live、成功）, TC-094 | 長い原文での時間と費用の測定（TC-070 のサンプルは原文が短い） |
 | NFR-004 | 実装済み（S8-1）：繰り返し評価を実行して判定し、結果を記録しました。合格基準は設けていません（DQ-011） | DES-FLW-007 | `evalTest`、`evalReport`、評価の集計と判定用ファイルの生成、プロンプト v0.1（テストリソース） | TC-106（成功）、TC-107 | なし（サンプル 1 件の結果であるという限界は結果の文書に記載） |
-| NFR-005 | 一部（S0、S1、S4-1、S4-2、S5、S7、S8-2） | DES-FLW-001 | Docker Compose、`DB_PASSWORD`・`JWT_SECRET` が必須、API キーなしでの起動、ダミー LLM モード（分析と設計のダミー応答）、キーがない場合の AI 実行は 503、デモデータ（`scripts/demo`）、README の動かし方 | TC-010, TC-038, TC-054, TC-069, TC-099, TC-108, TC-110（未実施） | README のみによる新しい環境での確認（TC-110、本人） |
+| NFR-005 | 実装（S0、S1、S4-1、S4-2、S5、S7、S8-2） | DES-FLW-001 | Docker Compose、`DB_PASSWORD`・`JWT_SECRET` が必須、API キーなしでの起動、ダミー LLM モード（分析と設計のダミー応答）、キーがない場合の AI 実行は 503、デモデータ（`scripts/demo`）、README の動かし方 | TC-010, TC-038, TC-054, TC-069, TC-099, TC-108, TC-110（合格） | なし |
 | NFR-006 | 実装済み（S2、S3、S4-2、S7、S8-2） | DES-DB-003, DES-DB-007, DES-DB-011~012, DES-DB-013~014, DES-DB-017~018 | `project_members(user_id)`、`requirements(project_id, code)`、`agent_runs(project_id, started_at)`、`agent_run_attempts(agent_run_id, attempt_no)`、`design_items(design_document_id)`、`design_item_requirements(requirement_id)` のインデックス、承認記録とスナップショットの一意制約、応答時間の測定（`scripts/measure-response-time.mjs`） | TC-109 | なし（同時アクセスの負荷は未検証） |
 | NFR-007 | 実装済み（S8-2） |  | リポジトリのデータと文書が架空であることを検索で確認（作成者本人のコミット情報は除く） | TC-112 | なし |
 | NFR-008 | 一部（S1~S7） | DES-SCR-001~004, DES-SCR-006~007, DES-SCR-009 | `messages_ja`、`messages_en`、日付・数値の書式（`messages/format.ts`） | TC-013 | 言語の切り替えはフェーズ 3 |
@@ -57,3 +58,4 @@
 | v1.12 | 2026-12-27 | S8-1 を反映：NFR-004、TC-106・107（韓国語版で承認） | 本人（insectwood） |
 | v1.13 | 2026-12-28 | TC-106 の実行結果を反映：NFR-004 を更新（韓国語版で承認） | 本人（insectwood） |
 | v1.14 | 2026-12-28 | S8-2 を反映：NFR-001、005～007、TC-108~112（韓国語版で承認） | 本人（insectwood） |
+| v1.15 | 2026-12-28 | TC-110 の実行結果を反映：NFR-005 を更新（韓国語版で承認） | 本人（insectwood） |
