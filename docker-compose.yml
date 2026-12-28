@@ -33,5 +33,21 @@ services:
       timeout: 3s
       retries: 10
 
+  # Loads the demo data through the API: docker compose --profile demo run --rm demo
+  demo:
+    profiles: [demo]
+    image: node:24.24-alpine
+    command: ["node", "/scripts/demo/seed.mjs"]
+    environment:
+      BASE_URL: http://app:8080
+      SAMPLE: /samples/order-management-requirements.json
+      # Checked by the script, so that "docker compose up" does not need it
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./tests/eval/samples/order-management-requirements.json:/samples/order-management-requirements.json:ro
+    depends_on:
+      - app
+
 volumes:
   db-data:

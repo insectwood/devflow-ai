@@ -21,7 +21,7 @@
 | DES-API-001 | | | | REQ-xxx |
 
 ## 4. DB設計
-（ERD、テーブル定義。詳細は `docs/03-database/`）
+（ERD、テーブル定義）
 
 ## 5. 処理フロー
 | ID | 処理名 | フロー | 対応REQ |

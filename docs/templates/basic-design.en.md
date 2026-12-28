@@ -21,7 +21,7 @@
 | DES-API-001 | | | | REQ-xxx |
 
 ## 4. Database design
-(ERD and table definitions. Details in `docs/03-database/`)
+(ERD and table definitions)
 
 ## 5. Processing flows
 | ID | Process name | Flow | Related REQ |
